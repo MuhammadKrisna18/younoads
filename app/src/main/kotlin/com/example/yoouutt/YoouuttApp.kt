@@ -9,6 +9,7 @@ import com.example.yoouutt.playback.PlaybackManager
 import com.example.yoouutt.ui.icon.AppIconManager
 import com.example.yoouutt.ui.language.LanguageManager
 import com.example.yoouutt.ui.theme.ThemeManager
+import com.example.yoouutt.util.GlobalCrashHandler
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
@@ -28,6 +29,7 @@ class YoouuttApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        GlobalCrashHandler.install(this)
         container = DefaultAppContainer(this)
         ThemeManager.init(this)
         LanguageManager.init(this)

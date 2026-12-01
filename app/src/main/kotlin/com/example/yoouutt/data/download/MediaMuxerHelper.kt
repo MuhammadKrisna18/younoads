@@ -4,6 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.util.Log
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -112,7 +113,8 @@ object MediaMuxerHelper {
             }
 
             return true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e("MediaMuxerHelper", "Muxing failed for ${outputFile.name}", e)
             if (outputFile.exists()) {
                 outputFile.delete()
             }

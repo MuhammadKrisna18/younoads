@@ -1,6 +1,7 @@
 package com.example.yoouutt.playback
 
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -70,7 +71,8 @@ class ResilientHttpDataSource(
         return try {
             activeSource = primarySource
             primarySource.open(dataSpec)
-        } catch (_: Exception) {
+        } catch (ex: Exception) {
+            Log.w("ResilientHttpDataSource", "Primary open failed, switching to fallback", ex)
             activeSource = fallbackSource
             fallbackSource.open(dataSpec)
         }
@@ -85,6 +87,7 @@ class ResilientHttpDataSource(
             bytesRead
         } catch (ex: Exception) {
             if (activeSource !== fallbackSource) {
+                Log.w("ResilientHttpDataSource", "Primary read failed, switching to fallback", ex)
                 val spec = currentDataSpec ?: throw (ex as? IOException ?: IOException(ex))
                 try {
                     primarySource.close()

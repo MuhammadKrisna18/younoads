@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.yoouutt.data.local.SqliteDownloadRepository
 import com.example.yoouutt.data.model.DownloadRequest
@@ -155,7 +156,8 @@ class VideoDownloadManager(
                 }
             }
             destination.exists() && destination.length() > 0L
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e("VideoDownloadManager", "Failed to download stream: $url", e)
             false
         }
     }
@@ -241,7 +243,8 @@ class VideoDownloadManager(
                     repository.updateFailed(request.videoId)
                     showFailedNotification(request.videoId, request.title)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("VideoDownloadManager", "Muxed download failed for ${request.videoId}", e)
                 tempVideoFile.delete()
                 tempAudioFile.delete()
                 repository.updateFailed(request.videoId)
@@ -287,7 +290,8 @@ class VideoDownloadManager(
                     repository.updateFailed(request.videoId)
                     showFailedNotification(request.videoId, request.title)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("VideoDownloadManager", "Direct download failed for ${request.videoId}", e)
                 tempFile.delete()
                 repository.updateFailed(request.videoId)
                 showFailedNotification(request.videoId, request.title)

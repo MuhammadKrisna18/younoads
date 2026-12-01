@@ -3,6 +3,7 @@ package com.example.yoouutt.data.local
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.WatchHistoryItem
 import com.example.yoouutt.data.repository.WatchHistoryRepository
@@ -190,7 +191,8 @@ class SqliteWatchHistoryRepository(
                     )
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e("SqliteWatchHistoryRepo", "Failed to load playlists from SQLite", e)
         }
         playlistFlow.value = list
     }

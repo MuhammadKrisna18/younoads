@@ -1,5 +1,6 @@
 package com.example.yoouutt.ui.channel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.yoouutt.R
@@ -93,7 +94,8 @@ class ChannelViewModel(
                     isPlaylistsLoading = false
                     applySortAndFilter()
                 }
-                .onFailure {
+                .onFailure { error ->
+                    Log.w("ChannelViewModel", "Failed to load channel playlists", error)
                     isPlaylistsLoading = false
                     applySortAndFilter()
                 }
@@ -115,7 +117,8 @@ class ChannelViewModel(
                     isLoadingMore = false
                     applySortAndFilter()
                 }
-                .onFailure {
+                .onFailure { error ->
+                    Log.w("ChannelViewModel", "Failed to load more channel videos", error)
                     isLoadingMore = false
                     updateLoadingMoreState(false)
                 }

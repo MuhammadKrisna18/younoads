@@ -2,6 +2,7 @@ package com.example.yoouutt.update
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +65,8 @@ class AppUpdateManager(
                     null
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w("AppUpdateManager", "Update check failed", e)
             null
         }
     }
@@ -104,7 +106,8 @@ class AppUpdateManager(
                 }
                 targetFile
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w("AppUpdateManager", "Update check failed", e)
             null
         }
     }
