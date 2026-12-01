@@ -362,4 +362,12 @@
     <string name="options_download_video">Download</string>
     <string name="options_download_video_desc">Tonton offline tanpa kuota</string>
     <string name="options_download_starting">Menyiapkan unduhan...</string>
+    <string name="error_no_internet">Tidak ada koneksi internet. Periksa jaringan Anda dan coba lagi.</string>
+    <string name="error_timeout">Koneksi waktu habis. Silakan coba lagi.</string>
+    <string name="error_server">Server sedang bermasalah atau sibuk. Silakan coba beberapa saat lagi.</string>
+    <string name="error_ssl">Koneksi aman gagal. Periksa pengaturan tanggal dan waktu perangkat.</string>
+    <string name="error_playback_media">Gagal memutar media. Coba ganti resolusi lain atau periksa koneksi Anda.</string>
+    <string name="error_offline_file_missing">Berkas unduhan tidak ditemukan atau sudah dihapus.</string>
+    <string name="error_search_failed">Pencarian gagal. Silakan coba lagi.</string>
+    <string name="error_generic">Terjadi kesalahan. Silakan coba lagi.</string>
 </resources>

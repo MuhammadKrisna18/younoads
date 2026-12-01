@@ -65,6 +65,7 @@ import com.example.yoouutt.ui.player.components.AddToPlaylistBottomSheet
 import com.example.yoouutt.ui.player.components.CreatePlaylistDialog
 import com.example.yoouutt.ui.player.components.DownloadSelectionDialog
 import com.example.yoouutt.ui.player.components.ShareBottomSheet
+import com.example.yoouutt.util.ErrorMessageMapper
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
@@ -255,7 +256,12 @@ fun VideoOptionsBottomSheet(
                                 streamDataForDownload = streamData
                                 activeSubSheet = VideoOptionsSubSheet.DOWNLOAD
                             } else {
-                                Toast.makeText(context, "Gagal memuat format video", Toast.LENGTH_SHORT).show()
+                                val errorMsg = ErrorMessageMapper.map(
+                                    result.exceptionOrNull(),
+                                    context,
+                                    R.string.error_load_video
+                                )
+                                Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
                                 onDismiss()
                             }
                         }

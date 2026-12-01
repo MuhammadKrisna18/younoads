@@ -2,8 +2,10 @@ package com.example.yoouutt.ui.playlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.yoouutt.R
 import com.example.yoouutt.data.model.PlaylistData
 import com.example.yoouutt.data.repository.VideoRepository
+import com.example.yoouutt.util.ErrorMessageMapper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +38,9 @@ class PlaylistViewModel(
                     _uiState.value = PlaylistUiState.Success(data)
                 }
                 .onFailure { error ->
-                    _uiState.value = PlaylistUiState.Error(error.localizedMessage ?: "Gagal memuat playlist")
+                    _uiState.value = PlaylistUiState.Error(
+                        ErrorMessageMapper.map(error, fallbackResId = R.string.error_load_playlist)
+                    )
                 }
         }
     }

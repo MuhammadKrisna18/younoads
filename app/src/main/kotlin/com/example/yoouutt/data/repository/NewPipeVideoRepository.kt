@@ -12,6 +12,7 @@ import com.example.yoouutt.data.repository.extractor.FeedExtractionHelper
 import com.example.yoouutt.data.repository.extractor.PlaylistExtractionHelper
 import com.example.yoouutt.data.repository.extractor.SearchExtractionHelper
 import com.example.yoouutt.data.repository.extractor.StreamExtractionHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,46 +26,56 @@ class NewPipeVideoRepository(
     private val feedHelper: FeedExtractionHelper = FeedExtractionHelper(searchHelper, channelHelper, streamHelper)
 ) : VideoRepository {
 
+    private inline fun <T> safeRunCatching(block: () -> T): Result<T> {
+        return try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun getTrendingVideos(): Result<List<VideoItem>> = withContext(ioDispatcher) {
-        runCatching { feedHelper.getTrendingVideos() }
+        safeRunCatching { feedHelper.getTrendingVideos() }
     }
 
     override suspend fun searchVideos(query: String): Result<List<VideoItem>> = withContext(ioDispatcher) {
-        runCatching { searchHelper.searchVideos(query) }
+        safeRunCatching { searchHelper.searchVideos(query) }
     }
 
     override suspend fun search(query: String, filter: String?): Result<List<FeedItem>> = withContext(ioDispatcher) {
-        runCatching { searchHelper.search(query, filter) }
+        safeRunCatching { searchHelper.search(query, filter) }
     }
 
     override suspend fun getVideoStreams(videoUrl: String): Result<StreamData> = withContext(ioDispatcher) {
-        runCatching { streamHelper.extractStreams(videoUrl) }
+        safeRunCatching { streamHelper.extractStreams(videoUrl) }
     }
 
     override suspend fun getChannelDetails(channelUrl: String): Result<ChannelData> = withContext(ioDispatcher) {
-        runCatching { channelHelper.getChannelDetails(channelUrl) }
+        safeRunCatching { channelHelper.getChannelDetails(channelUrl) }
     }
 
     override suspend fun getMoreChannelVideos(): Result<List<VideoItem>> = withContext(ioDispatcher) {
-        runCatching { channelHelper.getMoreChannelVideos() }
+        safeRunCatching { channelHelper.getMoreChannelVideos() }
     }
 
     override suspend fun getChannelPlaylists(channelUrl: String): Result<List<PlaylistItem>> = withContext(ioDispatcher) {
-        runCatching { channelHelper.getChannelPlaylists(channelUrl) }
+        safeRunCatching { channelHelper.getChannelPlaylists(channelUrl) }
     }
 
     override suspend fun getPlaylistDetails(playlistUrl: String): Result<PlaylistData> = withContext(ioDispatcher) {
-        runCatching { playlistHelper.getPlaylistDetails(playlistUrl) }
+        safeRunCatching { playlistHelper.getPlaylistDetails(playlistUrl) }
     }
 
     override suspend fun getSearchSuggestions(query: String): Result<List<String>> = withContext(ioDispatcher) {
-        runCatching { searchHelper.getSearchSuggestions(query) }
+        safeRunCatching { searchHelper.getSearchSuggestions(query) }
     }
 
     override suspend fun getPersonalizedFeed(
         watchedVideos: List<WatchHistoryItem>,
         watchedPlaylists: List<PlaylistItem>
     ): Result<List<FeedItem>> = withContext(ioDispatcher) {
-        runCatching { feedHelper.getPersonalizedFeed(watchedVideos, watchedPlaylists) }
+        safeRunCatching { feedHelper.getPersonalizedFeed(watchedVideos, watchedPlaylists) }
     }
 }

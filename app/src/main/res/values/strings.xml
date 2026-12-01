@@ -362,4 +362,12 @@
     <string name="options_download_video">Download</string>
     <string name="options_download_video_desc">Watch offline anytime</string>
     <string name="options_download_starting">Preparing download...</string>
+    <string name="error_no_internet">No internet connection. Please check your network and try again.</string>
+    <string name="error_timeout">Connection timed out. Please try again.</string>
+    <string name="error_server">Server is currently unavailable. Please try again later.</string>
+    <string name="error_ssl">Secure connection failed. Please check your device date and time.</string>
+    <string name="error_playback_media">Unable to play this media. Try another resolution or check your connection.</string>
+    <string name="error_offline_file_missing">Downloaded file not found or has been deleted.</string>
+    <string name="error_search_failed">Search failed. Please try again.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
 </resources>

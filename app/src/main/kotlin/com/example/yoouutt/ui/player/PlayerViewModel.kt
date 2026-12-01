@@ -695,6 +695,10 @@ class PlayerViewModel(
         playbackManager.playVideo(url, title, uploader)
     }
 
+    fun retryPlayback(url: String, title: String, uploader: String) {
+        playbackManager.retryPlayback(url, title, uploader)
+    }
+
     override fun onCleared() {
         super.onCleared()
         progressTrackingJob?.cancel()

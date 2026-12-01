@@ -109,7 +109,7 @@ fun VideoPlayerSection(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { viewModel.playRelatedVideo(videoUrl, fallbackTitle, fallbackUploader) },
+                    onClick = { viewModel.retryPlayback(videoUrl, fallbackTitle, fallbackUploader) },
                     shape = RoundedCornerShape(50.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,

@@ -2,12 +2,14 @@ package com.example.yoouutt.ui.feed
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.yoouutt.R
 import com.example.yoouutt.data.model.FeedItem
 import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.WatchHistoryItem
 import com.example.yoouutt.data.repository.SearchHistoryRepository
 import com.example.yoouutt.data.repository.VideoRepository
 import com.example.yoouutt.data.repository.WatchHistoryRepository
+import com.example.yoouutt.util.ErrorMessageMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -155,7 +157,9 @@ class FeedViewModel(
                     _uiState.value = FeedUiState.Success(items)
                 }
                 .onFailure { throwable ->
-                    _uiState.value = FeedUiState.Error(throwable.localizedMessage ?: "Gagal memuat video")
+                    _uiState.value = FeedUiState.Error(
+                        ErrorMessageMapper.map(throwable, fallbackResId = R.string.error_load_video)
+                    )
                 }
         }
     }
@@ -173,7 +177,9 @@ class FeedViewModel(
                     _uiState.value = FeedUiState.Success(videos.map { FeedItem.Video(it) })
                 }
                 .onFailure { throwable ->
-                    _uiState.value = FeedUiState.Error(throwable.localizedMessage ?: "Gagal memuat trending")
+                    _uiState.value = FeedUiState.Error(
+                        ErrorMessageMapper.map(throwable, fallbackResId = R.string.error_load_video)
+                    )
                 }
         }
     }
@@ -206,7 +212,9 @@ class FeedViewModel(
                     _uiState.value = FeedUiState.Success(items)
                 }
                 .onFailure { throwable ->
-                    _uiState.value = FeedUiState.Error(throwable.localizedMessage ?: "Pencarian gagal")
+                    _uiState.value = FeedUiState.Error(
+                        ErrorMessageMapper.map(throwable, fallbackResId = R.string.error_search_failed)
+                    )
                 }
         }
     }

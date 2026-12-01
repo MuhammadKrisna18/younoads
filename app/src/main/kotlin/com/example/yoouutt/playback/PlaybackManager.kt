@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.session.MediaSession
 import com.example.yoouutt.MainActivity
+import com.example.yoouutt.R
 import com.example.yoouutt.data.local.PlayerPreferences
 import com.example.yoouutt.data.model.AudioTrackOption
 import com.example.yoouutt.data.model.DefaultVideoQuality
@@ -28,6 +29,7 @@ import com.example.yoouutt.data.model.WatchHistoryItem
 import com.example.yoouutt.data.repository.NewPipeVideoRepository
 import com.example.yoouutt.data.repository.VideoRepository
 import com.example.yoouutt.data.repository.WatchHistoryRepository
+import com.example.yoouutt.util.ErrorMessageMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,6 +72,8 @@ class PlaybackManager(
 
     private val _upcomingRecommendations = MutableStateFlow<List<VideoItem>>(emptyList())
     val upcomingRecommendations: StateFlow<List<VideoItem>> = _upcomingRecommendations.asStateFlow()
+
+    private var lastOfflineDownload: DownloadedVideo? = null
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -183,7 +187,7 @@ class PlaybackManager(
                     override fun onPlayerError(error: PlaybackException) {
                         _isBuffering.value = false
                         _isPlaying.value = false
-                        _errorMessage.value = error.localizedMessage ?: "Gagal memutar media"
+                        _errorMessage.value = ErrorMessageMapper.mapPlaybackException(error, context)
                     }
                 })
             }
@@ -215,6 +219,7 @@ class PlaybackManager(
     }
 
     fun playVideo(videoUrl: String, title: String, uploaderName: String, clearPlaylist: Boolean = true) {
+        lastOfflineDownload = null
         if (clearPlaylist) {
             queueManager.clear()
         }
@@ -290,16 +295,17 @@ class PlaybackManager(
                 }
                 .onFailure { throwable ->
                     _isLoading.value = false
-                    _errorMessage.value = throwable.localizedMessage ?: "Gagal memuat video"
+                    _errorMessage.value = ErrorMessageMapper.map(throwable, context, R.string.error_load_video)
                 }
         }
     }
 
     fun playOfflineVideo(download: DownloadedVideo) {
+        lastOfflineDownload = download
         val localFile = java.io.File(download.filePath)
         if (!localFile.exists()) {
             _isLoading.value = false
-            _errorMessage.value = "Berkas unduhan tidak ditemukan"
+            _errorMessage.value = context.getString(R.string.error_offline_file_missing)
             return
         }
 
@@ -474,6 +480,19 @@ class PlaybackManager(
 
     fun clearPlaylist() {
         queueManager.clear()
+    }
+
+    fun retryPlayback(fallbackUrl: String, fallbackTitle: String, fallbackUploader: String) {
+        val offline = lastOfflineDownload
+        if (offline != null || fallbackUrl.startsWith("file:")) {
+            if (offline != null) {
+                playOfflineVideo(offline)
+            } else {
+                _errorMessage.value = context.getString(R.string.error_offline_file_missing)
+            }
+            return
+        }
+        playVideo(fallbackUrl, fallbackTitle, fallbackUploader)
     }
 
     fun enqueueVideo(video: VideoItem): Boolean {
