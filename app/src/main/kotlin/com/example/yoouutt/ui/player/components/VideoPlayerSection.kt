@@ -51,6 +51,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.PlayerView
 import com.example.yoouutt.R
+import com.example.yoouutt.ui.common.AutoRefreshOnReconnectEffect
 import com.example.yoouutt.ui.player.PlayerUtils
 import com.example.yoouutt.ui.player.PlayerViewModel
 
@@ -88,6 +89,15 @@ fun VideoPlayerSection(
     val currentPlayback by viewModel.currentPlayback.collectAsStateWithLifecycle()
     val chapters = currentPlayback?.streamData?.chapters.orEmpty()
     var isHoldingFastForward by remember { mutableStateOf(false) }
+
+    val isOnlinePlaybackError = errorMessage != null &&
+        currentPlayback?.videoUrl?.startsWith("file:") != true &&
+        !videoUrl.startsWith("file:")
+
+    AutoRefreshOnReconnectEffect(
+        isError = isOnlinePlaybackError,
+        onRefresh = { viewModel.retryPlayback(videoUrl, fallbackTitle, fallbackUploader) }
+    )
 
     Box(modifier = modifier) {
         if (isLoading) {

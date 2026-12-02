@@ -25,6 +25,7 @@ import com.example.yoouutt.ui.channel.components.ChannelErrorState
 import com.example.yoouutt.ui.channel.components.ChannelLoadingSkeleton
 import com.example.yoouutt.ui.channel.components.ChannelTopBar
 import com.example.yoouutt.ui.common.AppViewModelProvider
+import com.example.yoouutt.ui.common.AutoRefreshOnReconnectEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +46,11 @@ fun ChannelScreen(
     LaunchedEffect(channelUrl) {
         viewModel.loadChannel(channelUrl)
     }
+
+    AutoRefreshOnReconnectEffect(
+        isError = uiState is ChannelUiState.Error,
+        onRefresh = { viewModel.loadChannel(channelUrl) }
+    )
 
     LaunchedEffect(isSearchOpen) {
         if (isSearchOpen) {

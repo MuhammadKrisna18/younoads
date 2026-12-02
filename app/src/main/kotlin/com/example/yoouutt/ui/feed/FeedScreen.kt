@@ -42,6 +42,7 @@ import com.example.yoouutt.ui.feed.components.FeedErrorState
 import com.example.yoouutt.ui.feed.components.FeedSearchSuggestions
 import com.example.yoouutt.ui.feed.components.FeedSkeletonList
 import com.example.yoouutt.ui.feed.components.FeedTopBar
+import com.example.yoouutt.ui.common.AutoRefreshOnReconnectEffect
 import com.example.yoouutt.update.AppUpdateManager
 import com.example.yoouutt.update.UpdateInfo
 import kotlinx.coroutines.launch
@@ -82,6 +83,11 @@ fun FeedScreen(
             else -> viewModel.search()
         }
     }
+
+    AutoRefreshOnReconnectEffect(
+        isError = uiState is FeedUiState.Error,
+        onRefresh = ::refreshCurrentFeed
+    )
 
     BackHandler(enabled = isSearchExpanded) {
         if (isSearchOverlayVisible && searchQuery.isNotBlank()) {

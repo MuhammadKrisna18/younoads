@@ -30,6 +30,7 @@ import com.example.yoouutt.R
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.ui.common.AppThemeBackdrop
 import com.example.yoouutt.ui.common.AppViewModelProvider
+import com.example.yoouutt.ui.common.AutoRefreshOnReconnectEffect
 import com.example.yoouutt.ui.player.PlayerUtils
 import com.example.yoouutt.ui.playlist.components.PlaylistContent
 import com.example.yoouutt.ui.playlist.components.PlaylistErrorState
@@ -52,6 +53,11 @@ fun PlaylistScreen(
     LaunchedEffect(playlistUrl) {
         viewModel.loadPlaylist(playlistUrl)
     }
+
+    AutoRefreshOnReconnectEffect(
+        isError = uiState is PlaylistUiState.Error,
+        onRefresh = { viewModel.loadPlaylist(playlistUrl) }
+    )
 
     AppThemeBackdrop(modifier = modifier) {
         Scaffold(
