@@ -1,3 +1,23 @@
+### YounoAds v4.22 - Catatan Rilis & Pembaruan
+
+Pembaruan keandalan error handling, pemantauan koneksi real-time, dan pemulihan otomatis saat kembali online:
+
+1. Pesan Error Ramah Pengguna & Keamanan Coroutines
+- ErrorMessageMapper Terpusat: Menerjemahkan error teknis jaringan dan pemutar media (seperti tidak ada internet, koneksi waktu habis, error SSL, atau server sibuk) menjadi pesan bilingual yang jelas bagi pengguna.
+- Keamanan Coroutines (`safeRunCatching`): Mencegah `CancellationException` tertangkap sebagai kegagalan palsu saat pengguna cepat berpindah layar atau mengganti video.
+- Perbaikan Retry Mode Offline: Tombol Retry pada pemutar kini membedakan berkas lokal (`file:`) dan streaming daring agar tidak memicu error jaringan saat memutar unduhan offline.
+
+2. Banner Status Jaringan Real-Time & Auto-Refresh
+- Pemantau Koneksi (`NetworkMonitor`): Memantau status internet secara langsung menggunakan `ConnectivityManager`.
+- Banner Offline & Kembali Online: Menampilkan indikator *"Tidak ada koneksi internet"* saat jaringan terputus dan konfirmasi *"Kembali terhubung ke internet"* saat pulih, tanpa menutupi pemutar video atau mode PiP.
+- Auto-Refresh Saat Kembali Online: Layar beranda, pencarian, channel, playlist, dan pemutar video daring yang sedang mengalami error otomatis memuat ulang konten begitu koneksi internet kembali tersedia.
+
+3. Observability & Global Crash Handler
+- Logging Terstruktur: Menambahkan pencatatan log pada proses unduhan, muxing media, fallback streaming HTTP, pagination channel, database lokal, dan pembaruan aplikasi.
+- Global Crash Handler: Mencatat stack trace dan informasi perangkat secara lokal ke `crash_logs/latest_crash.txt` apabila terjadi crash tak terduga.
+
+---
+
 ### YounoAds v4.21 - Catatan Rilis & Pembaruan
 
 Pembaruan besar untuk fitur usability pemutar video, keandalan penggabungan media unduhan offline, dan menu opsi video lengkap:
