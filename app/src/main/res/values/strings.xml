@@ -370,4 +370,6 @@
     <string name="error_offline_file_missing">Downloaded file not found or has been deleted.</string>
     <string name="error_search_failed">Search failed. Please try again.</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="network_status_offline">No internet connection</string>
+    <string name="network_status_online">Back online</string>
 </resources>

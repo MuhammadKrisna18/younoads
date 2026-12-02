@@ -370,4 +370,6 @@
     <string name="error_offline_file_missing">Berkas unduhan tidak ditemukan atau sudah dihapus.</string>
     <string name="error_search_failed">Pencarian gagal. Silakan coba lagi.</string>
     <string name="error_generic">Terjadi kesalahan. Silakan coba lagi.</string>
+    <string name="network_status_offline">Tidak ada koneksi internet</string>
+    <string name="network_status_online">Kembali terhubung ke internet</string>
 </resources>

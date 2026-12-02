@@ -10,6 +10,7 @@ import com.example.yoouutt.ui.icon.AppIconManager
 import com.example.yoouutt.ui.language.LanguageManager
 import com.example.yoouutt.ui.theme.ThemeManager
 import com.example.yoouutt.util.GlobalCrashHandler
+import com.example.yoouutt.util.NetworkMonitor
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
@@ -18,6 +19,9 @@ import java.util.Locale
 class YoouuttApp : Application() {
 
     lateinit var container: AppContainer
+        private set
+
+    lateinit var networkMonitor: NetworkMonitor
         private set
 
     val historyRepository: WatchHistoryRepository
@@ -30,6 +34,7 @@ class YoouuttApp : Application() {
         super.onCreate()
         instance = this
         GlobalCrashHandler.install(this)
+        networkMonitor = NetworkMonitor(this)
         container = DefaultAppContainer(this)
         ThemeManager.init(this)
         LanguageManager.init(this)

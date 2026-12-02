@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,6 +27,7 @@ import com.example.yoouutt.ui.animation.GlobalNavigationTransitions
 import com.example.yoouutt.ui.channel.ChannelScreen
 import com.example.yoouutt.ui.common.AppViewModelProvider
 import com.example.yoouutt.ui.common.BottomNavigationBar
+import com.example.yoouutt.ui.common.OfflineStatusBanner
 import com.example.yoouutt.ui.feed.FeedScreen
 import com.example.yoouutt.ui.history.HistoryScreen
 import com.example.yoouutt.ui.library.DownloadsScreen
@@ -43,6 +45,8 @@ fun MainNavigation() {
     val backStack = rememberNavBackStack(Main)
     val playbackManager = YoouuttApp.instance.playbackManager
     val currentPlayback by playbackManager.currentPlayback.collectAsStateWithLifecycle()
+    val isOnline by YoouuttApp.instance.networkMonitor.isOnline.collectAsStateWithLifecycle()
+    val isInPipMode = LocalInPipMode.current
     val currentKey = backStack.lastOrNull()
     val isPlayerScreenVisible = currentKey is PlayerKey
 
@@ -343,7 +347,20 @@ fun MainNavigation() {
                         }
                     }
                 )
+
+                if (!isInPipMode) {
+                    OfflineStatusBanner(isOnline = isOnline)
+                }
             }
+        }
+
+        if (isPlayerScreenVisible && !isInPipMode) {
+            OfflineStatusBanner(
+                isOnline = isOnline,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+            )
         }
     }
 }
