@@ -7,15 +7,23 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
@@ -49,6 +57,7 @@ fun MainNavigation() {
     val isInPipMode = LocalInPipMode.current
     val currentKey = backStack.lastOrNull()
     val isPlayerScreenVisible = currentKey is PlayerKey
+    var isPoppingFromPlayer by remember { mutableStateOf(false) }
 
     BackHandler(enabled = !isPlayerScreenVisible && currentPlayback != null) {
         playbackManager.stop()
@@ -57,10 +66,25 @@ fun MainNavigation() {
     Box(modifier = Modifier.fillMaxSize()) {
         NavDisplay(
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = {
+                isPoppingFromPlayer = backStack.lastOrNull() is PlayerKey
+                backStack.removeLastOrNull()
+            },
             transitionSpec = GlobalNavigationTransitions.forwardTransitionSpec,
-            popTransitionSpec = GlobalNavigationTransitions.popTransitionSpec,
-            predictivePopTransitionSpec = GlobalNavigationTransitions.predictivePopTransitionSpec,
+            popTransitionSpec = {
+                if (isPoppingFromPlayer) {
+                    GlobalNavigationTransitions.playerPopTransitionSpec(this)
+                } else {
+                    GlobalNavigationTransitions.popTransitionSpec(this)
+                }
+            },
+            predictivePopTransitionSpec = { edge ->
+                if (backStack.lastOrNull() is PlayerKey || isPoppingFromPlayer) {
+                    GlobalNavigationTransitions.playerPopTransitionSpec(this)
+                } else {
+                    GlobalNavigationTransitions.predictivePopTransitionSpec(this, edge)
+                }
+            },
             entryProvider = entryProvider {
                 entry<Main> {
                     FeedScreen(
@@ -169,7 +193,10 @@ fun MainNavigation() {
                     CustomPlaylistDetailScreen(
                         playlistId = key.playlistId,
                         playlistTitle = key.playlistTitle,
-                        onBack = { backStack.removeLastOrNull() },
+                        onBack = {
+                            isPoppingFromPlayer = true
+                            backStack.removeLastOrNull()
+                        },
                         onPlayPlaylist = { videoItems, startIndex ->
                             if (videoItems.isNotEmpty()) {
                                 val context = PlaylistContext(
@@ -220,7 +247,10 @@ fun MainNavigation() {
                         videoUrl = key.videoUrl,
                         fallbackTitle = key.title,
                         fallbackUploader = key.uploader,
-                        onBack = { backStack.removeLastOrNull() },
+                        onBack = {
+                            isPoppingFromPlayer = true
+                            backStack.removeLastOrNull()
+                        },
                         onChannelClick = { url, name ->
                             backStack.add(ChannelKey(url, name))
                         }
@@ -280,7 +310,7 @@ fun MainNavigation() {
             enter = fadeIn(
                 animationSpec = tween(
                     durationMillis = 120,
-                    delayMillis = 160,
+                    delayMillis = 120,
                     easing = FastOutSlowInEasing
                 )
             ),
@@ -295,23 +325,6 @@ fun MainNavigation() {
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val playback = currentPlayback
-                if (playback != null) {
-                    InAppPipPlayer(
-                        playback = playback,
-                        playbackManager = playbackManager,
-                        onExpand = {
-                            backStack.add(
-                                PlayerKey(
-                                    videoUrl = playback.videoUrl,
-                                    title = playback.title,
-                                    uploader = playback.uploaderName
-                                )
-                            )
-                        }
-                    )
-                }
-
                 BottomNavigationBar(
                     isHomeSelected = currentKey is Main,
                     isHistorySelected = currentKey is HistoryKey,
@@ -351,6 +364,46 @@ fun MainNavigation() {
                 if (!isInPipMode) {
                     OfflineStatusBanner(isOnline = isOnline)
                 }
+            }
+        }
+
+        val playback = currentPlayback
+        AnimatedVisibility(
+            visible = !isPlayerScreenVisible && !isInPipMode && playback != null,
+            enter = scaleIn(
+                initialScale = 1.45f,
+                transformOrigin = TransformOrigin(1f, 1f),
+                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
+            ) + fadeIn(
+                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+            ),
+            exit = scaleOut(
+                targetScale = 0.8f,
+                transformOrigin = TransformOrigin(1f, 1f),
+                animationSpec = tween(durationMillis = 150, easing = FastOutLinearInEasing)
+            ) + fadeOut(
+                animationSpec = tween(durationMillis = 150, easing = FastOutLinearInEasing)
+            ),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 12.dp, bottom = 78.dp)
+        ) {
+            if (playback != null) {
+                InAppPipPlayer(
+                    playback = playback,
+                    playbackManager = playbackManager,
+                    onExpand = {
+                        isPoppingFromPlayer = false
+                        backStack.add(
+                            PlayerKey(
+                                videoUrl = playback.videoUrl,
+                                title = playback.title,
+                                uploader = playback.uploaderName
+                            )
+                        )
+                    }
+                )
             }
         }
 

@@ -188,13 +188,7 @@ fun PlayerScreen(
                         detectVerticalDragGestures(
                             onDragEnd = {
                                 if (swipeOffsetY.value >= dismissThreshold) {
-                                    coroutineScope.launch {
-                                        swipeOffsetY.animateTo(
-                                            targetValue = 1800f,
-                                            animationSpec = tween(durationMillis = 180)
-                                        )
-                                        onBack()
-                                    }
+                                    onBack()
                                 } else {
                                     coroutineScope.launch {
                                         swipeOffsetY.animateTo(

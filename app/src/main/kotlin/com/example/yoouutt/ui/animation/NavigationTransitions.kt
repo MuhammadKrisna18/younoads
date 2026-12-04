@@ -7,10 +7,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 
@@ -56,6 +58,22 @@ object GlobalNavigationTransitions {
                 animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing)
             ) + fadeOut(
                 animationSpec = tween(durationMillis = 850, easing = FastOutLinearInEasing)
+            )
+        )).apply {
+            targetContentZIndex = 0f
+        }
+    }
+
+    val playerPopTransitionSpec: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
+        (fadeIn(
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        ) togetherWith (
+            scaleOut(
+                targetScale = 0.34f,
+                transformOrigin = TransformOrigin(0.90f, 0.85f),
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+            ) + fadeOut(
+                animationSpec = tween(durationMillis = 260, easing = FastOutLinearInEasing)
             )
         )).apply {
             targetContentZIndex = 0f
