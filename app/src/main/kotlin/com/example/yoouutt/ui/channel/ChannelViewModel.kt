@@ -9,6 +9,7 @@ import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.data.repository.VideoRepository
 import com.example.yoouutt.util.ErrorMessageMapper
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,7 @@ sealed interface ChannelUiState {
         val sortedVideos: List<VideoItem>,
         val currentSort: ChannelSortOption,
         val isLoadingMore: Boolean = false,
+        val isSortingVideos: Boolean = false,
         val searchQuery: String = "",
         val currentTab: ChannelTab = ChannelTab.VIDEOS,
         val playlists: List<PlaylistItem> = emptyList(),
@@ -46,12 +48,20 @@ class ChannelViewModel(
     private var activeTab: ChannelTab = ChannelTab.VIDEOS
     private var currentSearchQuery = ""
     private var isLoadingMore = false
+    private var isSortingVideos = false
+    private var isServerSorted = false
+    private var sortJob: Job? = null
 
     fun loadChannel(channelUrl: String) {
+        sortJob?.cancel()
         currentChannelUrl = channelUrl
+        activeSort = ChannelSortOption.NEWEST
         activeTab = ChannelTab.VIDEOS
+        currentSearchQuery = ""
         isPlaylistsLoaded = false
         isPlaylistsLoading = false
+        isSortingVideos = false
+        isServerSorted = false
         allLoadedPlaylists.clear()
         viewModelScope.launch {
             _uiState.value = ChannelUiState.Loading
@@ -126,8 +136,36 @@ class ChannelViewModel(
     }
 
     fun onSortSelected(option: ChannelSortOption) {
+        if (activeSort == option && !isSortingVideos) return
         activeSort = option
+        sortJob?.cancel()
+
+        if (currentChannelUrl.isBlank()) {
+            isServerSorted = false
+            applySortAndFilter()
+            return
+        }
+
+        isSortingVideos = true
+        isLoadingMore = false
         applySortAndFilter()
+
+        sortJob = viewModelScope.launch {
+            videoRepository.getChannelVideosSorted(currentChannelUrl, option)
+                .onSuccess { sortedList ->
+                    allLoadedVideos.clear()
+                    allLoadedVideos.addAll(sortedList)
+                    isServerSorted = option != ChannelSortOption.NEWEST
+                    isSortingVideos = false
+                    applySortAndFilter()
+                }
+                .onFailure { error ->
+                    Log.w("ChannelViewModel", "Server-side sort failed, falling back to local sort", error)
+                    isServerSorted = false
+                    isSortingVideos = false
+                    applySortAndFilter()
+                }
+        }
     }
 
     fun onSearchQueryChanged(query: String) {
@@ -152,21 +190,25 @@ class ChannelViewModel(
             }
         }
 
-        val sortedVideos = when (activeSort) {
-            ChannelSortOption.NEWEST -> {
-                filteredVideos.sortedWith(
-                    compareByDescending<VideoItem> { it.uploadDateMillis }
-                        .thenByDescending { it.viewCount }
-                )
-            }
-            ChannelSortOption.OLDEST -> {
-                filteredVideos.sortedWith(
-                    compareBy<VideoItem> { it.uploadDateMillis }
-                        .thenBy { it.viewCount }
-                )
-            }
-            ChannelSortOption.POPULAR -> {
-                filteredVideos.sortedByDescending { it.viewCount }
+        val sortedVideos = if (isServerSorted) {
+            filteredVideos.toList()
+        } else {
+            when (activeSort) {
+                ChannelSortOption.NEWEST -> {
+                    filteredVideos.sortedWith(
+                        compareByDescending<VideoItem> { it.uploadDateMillis }
+                            .thenByDescending { it.viewCount }
+                    )
+                }
+                ChannelSortOption.OLDEST -> {
+                    filteredVideos.sortedWith(
+                        compareBy<VideoItem> { it.uploadDateMillis }
+                            .thenBy { it.viewCount }
+                    )
+                }
+                ChannelSortOption.POPULAR -> {
+                    filteredVideos.sortedByDescending { it.viewCount }
+                }
             }
         }
 
@@ -183,6 +225,7 @@ class ChannelViewModel(
             sortedVideos = sortedVideos,
             currentSort = activeSort,
             isLoadingMore = isLoadingMore,
+            isSortingVideos = isSortingVideos,
             searchQuery = currentSearchQuery,
             currentTab = activeTab,
             playlists = filteredPlaylists,

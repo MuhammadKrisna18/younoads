@@ -30,6 +30,7 @@ fun ChannelContent(
     playlists: List<PlaylistItem>,
     isPlaylistsLoading: Boolean,
     isLoadingMore: Boolean,
+    isSortingVideos: Boolean = false,
     onTabChange: (ChannelTab) -> Unit,
     onSortChange: (ChannelSortOption) -> Unit,
     onLoadMore: () -> Unit,
@@ -72,7 +73,11 @@ fun ChannelContent(
         }
 
         if (currentTab == ChannelTab.VIDEOS) {
-            if (videos.isEmpty()) {
+            if (isSortingVideos) {
+                item(key = "sorting_videos") {
+                    ChannelLoadingMoreIndicator()
+                }
+            } else if (videos.isEmpty()) {
                 item(key = "empty_videos") {
                     ChannelEmptyView(message = stringResource(R.string.channel_empty_videos))
                 }

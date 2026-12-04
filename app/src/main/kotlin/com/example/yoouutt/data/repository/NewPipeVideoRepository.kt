@@ -12,6 +12,7 @@ import com.example.yoouutt.data.repository.extractor.FeedExtractionHelper
 import com.example.yoouutt.data.repository.extractor.PlaylistExtractionHelper
 import com.example.yoouutt.data.repository.extractor.SearchExtractionHelper
 import com.example.yoouutt.data.repository.extractor.StreamExtractionHelper
+import com.example.yoouutt.ui.channel.ChannelSortOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,13 @@ class NewPipeVideoRepository(
 
     override suspend fun getChannelDetails(channelUrl: String): Result<ChannelData> = withContext(ioDispatcher) {
         safeRunCatching { channelHelper.getChannelDetails(channelUrl) }
+    }
+
+    override suspend fun getChannelVideosSorted(
+        channelUrl: String,
+        sort: ChannelSortOption
+    ): Result<List<VideoItem>> = withContext(ioDispatcher) {
+        safeRunCatching { channelHelper.getChannelVideosSorted(channelUrl, sort) }
     }
 
     override suspend fun getMoreChannelVideos(): Result<List<VideoItem>> = withContext(ioDispatcher) {

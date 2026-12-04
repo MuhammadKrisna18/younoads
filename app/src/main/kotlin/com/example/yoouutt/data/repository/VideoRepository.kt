@@ -7,6 +7,7 @@ import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.StreamData
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.data.model.WatchHistoryItem
+import com.example.yoouutt.ui.channel.ChannelSortOption
 
 interface VideoRepository {
     suspend fun getTrendingVideos(): Result<List<VideoItem>>
@@ -14,6 +15,7 @@ interface VideoRepository {
     suspend fun search(query: String, filter: String? = null): Result<List<FeedItem>>
     suspend fun getVideoStreams(videoUrl: String): Result<StreamData>
     suspend fun getChannelDetails(channelUrl: String): Result<ChannelData>
+    suspend fun getChannelVideosSorted(channelUrl: String, sort: ChannelSortOption): Result<List<VideoItem>>
     suspend fun getMoreChannelVideos(): Result<List<VideoItem>>
     suspend fun getChannelPlaylists(channelUrl: String): Result<List<PlaylistItem>>
     suspend fun getPlaylistDetails(playlistUrl: String): Result<PlaylistData>
