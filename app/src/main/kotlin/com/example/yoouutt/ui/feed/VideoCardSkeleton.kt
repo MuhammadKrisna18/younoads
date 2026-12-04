@@ -27,8 +27,6 @@ fun VideoCardSkeleton(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .clip(RoundedCornerShape(14.dp))
                 .aspectRatio(16f / 9f)
                 .shimmerEffect()
         )
@@ -36,7 +34,7 @@ fun VideoCardSkeleton(modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 20.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 18.dp),
             verticalAlignment = Alignment.Top
         ) {
             Box(

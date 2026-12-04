@@ -42,7 +42,7 @@ fun FeedFilterRow(
     ) {
         items(categories) { category ->
             val isSelected = selectedCategory == category
-            val chipShape = RoundedCornerShape(50.dp)
+            val chipShape = RoundedCornerShape(8.dp)
             val themeGradient = LocalYoouuttGradient.current
             val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -70,15 +70,14 @@ fun FeedFilterRow(
                                 .border(BorderStroke(1.dp, primaryColor.copy(alpha = 0.6f)), chipShape)
                         } else {
                             Modifier
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                                .border(BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)), chipShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                         }
                     )
                     .clickable {
                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         onCategorySelected(category)
                     }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
