@@ -34,10 +34,10 @@ val CyberpunkVerticalGradient = Brush.verticalGradient(
     listOf(ElectricCyan, CyberViolet)
 )
 
-val MatteBlackBackground = Color(0xFF000000)
-val MatteBlackSurface = Color(0xFF101014)
-val MatteBlackSurfaceVariant = Color(0xFF181820)
-val MatteBlackOutline = Color(0xFF262632)
+val MatteBlackBackground = Color(0xFF0F0F0F)
+val MatteBlackSurface = Color(0xFF212121)
+val MatteBlackSurfaceVariant = Color(0xFF272727)
+val MatteBlackOutline = Color(0xFF383838)
 val OfficialYouTubeRed = Color(0xFFFF0000)
 val MatteBlackGradient = Brush.horizontalGradient(
     listOf(Color(0xFFFF0000), Color(0xFFCC0000))

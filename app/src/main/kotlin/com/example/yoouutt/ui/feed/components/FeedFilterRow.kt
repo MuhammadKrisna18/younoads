@@ -25,7 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.yoouutt.R
+import com.example.yoouutt.ui.theme.AppTheme
 import com.example.yoouutt.ui.theme.LocalYoouuttGradient
+import com.example.yoouutt.ui.theme.LocalYoouuttTheme
 
 @Composable
 fun FeedFilterRow(
@@ -43,6 +45,8 @@ fun FeedFilterRow(
         items(categories) { category ->
             val isSelected = selectedCategory == category
             val chipShape = RoundedCornerShape(8.dp)
+            val currentTheme = LocalYoouuttTheme.current
+            val isYouTubeDefaultTheme = currentTheme == AppTheme.MATTE_BLACK
             val themeGradient = LocalYoouuttGradient.current
             val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -65,9 +69,13 @@ fun FeedFilterRow(
                     .clip(chipShape)
                     .then(
                         if (isSelected) {
-                            Modifier
-                                .background(themeGradient)
-                                .border(BorderStroke(1.dp, primaryColor.copy(alpha = 0.6f)), chipShape)
+                            if (isYouTubeDefaultTheme) {
+                                Modifier.background(Color(0xFFF1F1F1))
+                            } else {
+                                Modifier
+                                    .background(themeGradient)
+                                    .border(BorderStroke(1.dp, primaryColor.copy(alpha = 0.6f)), chipShape)
+                            }
                         } else {
                             Modifier
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
@@ -82,9 +90,13 @@ fun FeedFilterRow(
             ) {
                 Text(
                     text = displayCategory,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    color = when {
+                        isSelected && isYouTubeDefaultTheme -> Color(0xFF0F0F0F)
+                        isSelected -> MaterialTheme.colorScheme.onPrimary
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
                     fontSize = 12.5.sp,
-                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                 )
             }
         }
