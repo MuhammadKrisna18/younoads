@@ -65,7 +65,7 @@ fun SplashScreen(
         launch {
             scaleAnim.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
         }
-        delay(2000L)
+        delay(1000L)
         onSplashFinished()
     }
 

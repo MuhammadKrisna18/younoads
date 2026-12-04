@@ -88,6 +88,18 @@ class PlayerViewModel(
         playbackManager.playPlaylistVideo(context, index)
     }
 
+    fun removeQueueItem(index: Int) {
+        playbackManager.removeFromQueue(index)
+    }
+
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        playbackManager.moveQueueItem(fromIndex, toIndex)
+    }
+
+    fun clearQueue() {
+        playbackManager.clearPlaylist()
+    }
+
     private val _isResolutionDialogVisible = MutableStateFlow(false)
     val isResolutionDialogVisible: StateFlow<Boolean> = _isResolutionDialogVisible.asStateFlow()
 

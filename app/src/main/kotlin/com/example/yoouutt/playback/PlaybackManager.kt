@@ -482,6 +482,14 @@ class PlaybackManager(
         queueManager.clear()
     }
 
+    fun removeFromQueue(index: Int) {
+        queueManager.removeAt(index)
+    }
+
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        queueManager.moveItem(fromIndex, toIndex)
+    }
+
     fun retryPlayback(fallbackUrl: String, fallbackTitle: String, fallbackUploader: String) {
         val offline = lastOfflineDownload
         if (offline != null || fallbackUrl.startsWith("file:")) {

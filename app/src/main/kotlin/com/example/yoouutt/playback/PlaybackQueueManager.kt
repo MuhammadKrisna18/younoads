@@ -69,6 +69,38 @@ class PlaybackQueueManager {
         }
     }
 
+    fun removeAt(index: Int) {
+        val current = _playlistContext.value ?: return
+        if (index !in current.videos.indices) return
+        val updatedVideos = current.videos.toMutableList().apply { removeAt(index) }
+        if (updatedVideos.isEmpty() || (updatedVideos.size == 1 && current.playlistId == "queue")) {
+            _playlistContext.value = null
+            return
+        }
+        val newIndex = when {
+            index < current.currentIndex -> (current.currentIndex - 1).coerceAtLeast(0)
+            index == current.currentIndex -> current.currentIndex.coerceAtMost(updatedVideos.lastIndex)
+            else -> current.currentIndex
+        }
+        _playlistContext.value = current.copy(videos = updatedVideos, currentIndex = newIndex)
+    }
+
+    fun moveItem(fromIndex: Int, toIndex: Int) {
+        val current = _playlistContext.value ?: return
+        if (fromIndex !in current.videos.indices || toIndex !in current.videos.indices || fromIndex == toIndex) return
+        val updatedVideos = current.videos.toMutableList()
+        val moved = updatedVideos.removeAt(fromIndex)
+        updatedVideos.add(toIndex, moved)
+        val cur = current.currentIndex
+        val newIndex = when {
+            cur == fromIndex -> toIndex
+            fromIndex < cur && toIndex >= cur -> cur - 1
+            fromIndex > cur && toIndex <= cur -> cur + 1
+            else -> cur
+        }
+        _playlistContext.value = current.copy(videos = updatedVideos, currentIndex = newIndex)
+    }
+
     fun clear() {
         _playlistContext.value = null
     }

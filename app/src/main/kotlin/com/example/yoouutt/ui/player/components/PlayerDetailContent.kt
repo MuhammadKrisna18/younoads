@@ -45,6 +45,9 @@ fun PlayerDetailContent(
     onSettingsClick: () -> Unit = {},
     onToggleDescription: () -> Unit,
     onPlaylistVideoClick: ((Int) -> Unit)? = null,
+    onRemoveQueueItem: ((Int) -> Unit)? = null,
+    onMoveQueueItem: ((Int, Int) -> Unit)? = null,
+    onClearQueue: (() -> Unit)? = null,
     onChannelClick: ((channelUrl: String, channelName: String) -> Unit)?,
     onRelatedVideoClick: (VideoItem) -> Unit,
     recommendedVideos: List<VideoItem> = emptyList(),
@@ -93,7 +96,10 @@ fun PlayerDetailContent(
                 item(key = "playlist_banner") {
                     PlayerPlaylistBanner(
                         playlistContext = playlistContext,
-                        onVideoClick = { index -> onPlaylistVideoClick?.invoke(index) }
+                        onVideoClick = { index -> onPlaylistVideoClick?.invoke(index) },
+                        onRemoveItem = onRemoveQueueItem,
+                        onMoveItem = onMoveQueueItem,
+                        onClearQueue = onClearQueue
                     )
                 }
             }

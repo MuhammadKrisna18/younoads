@@ -265,6 +265,9 @@ fun PlayerScreen(
                     onSettingsClick = viewModel::showSettingsSheet,
                     onToggleDescription = viewModel::toggleDescription,
                     onPlaylistVideoClick = viewModel::playPlaylistIndex,
+                    onRemoveQueueItem = viewModel::removeQueueItem,
+                    onMoveQueueItem = viewModel::moveQueueItem,
+                    onClearQueue = viewModel::clearQueue,
                     onChannelClick = onChannelClick,
                     onRelatedVideoClick = { relVideo ->
                         viewModel.playRelatedVideo(relVideo.url, relVideo.title, relVideo.uploaderName)
