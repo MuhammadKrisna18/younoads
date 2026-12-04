@@ -11,11 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.yoouutt.BuildConfig
 import com.example.yoouutt.R
-import com.example.yoouutt.ui.common.AppThemeBackdrop
 import com.example.yoouutt.ui.icon.AppIconManager
 import com.example.yoouutt.ui.theme.LocalYoouuttTheme
 import com.example.yoouutt.ui.theme.gradientColors
@@ -57,119 +55,82 @@ fun SplashScreen(
     val currentIcon by AppIconManager.currentIcon.collectAsStateWithLifecycle()
     val gradientColors = remember(theme, context) { theme.gradientColors(context) }
 
-    val scaleAnim = remember { Animatable(0.82f) }
+    val scaleAnim = remember { Animatable(0.86f) }
     val alphaAnim = remember { Animatable(0f) }
-    val progressAnim = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         launch {
-            alphaAnim.animateTo(1f, tween(500, easing = LinearEasing))
+            alphaAnim.animateTo(1f, tween(450, easing = LinearEasing))
         }
         launch {
-            scaleAnim.animateTo(1f, tween(1000, easing = FastOutSlowInEasing))
-        }
-        launch {
-            progressAnim.animateTo(1f, tween(2500, easing = LinearEasing))
+            scaleAnim.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
         }
         delay(2500L)
         onSplashFinished()
     }
 
-    AppThemeBackdrop(modifier = modifier) {
-        Box(
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
+                .align(Alignment.Center)
+                .alpha(alphaAnim.value)
+                .scale(scaleAnim.value),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .alpha(alphaAnim.value)
-                    .scale(scaleAnim.value),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box(
-                    modifier = Modifier.size(110.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(100.dp)
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        gradientColors.first().copy(alpha = 0.45f),
-                                        gradientColors.last().copy(alpha = 0.15f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                shape = CircleShape
-                            )
-                    )
-
-                    Image(
-                        painter = painterResource(id = currentIcon.previewResId),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(76.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.5.sp,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = stringResource(R.string.splash_tagline),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 12.sp,
-                    letterSpacing = 0.8.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 36.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Box(
+                modifier = Modifier.size(116.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
-                        .width(140.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progressAnim.value)
-                            .height(3.dp)
-                            .background(
-                                Brush.horizontalGradient(gradientColors)
-                            )
-                    )
-                }
+                        .size(112.dp)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    gradientColors.first().copy(alpha = 0.32f),
+                                    gradientColors.last().copy(alpha = 0.1f),
+                                    Color.Transparent
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                )
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                Image(
+                    painter = painterResource(id = currentIcon.previewResId),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(20.dp))
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
+
+        Text(
+            text = "v${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp)
+                .alpha(alphaAnim.value)
+        )
     }
 }
