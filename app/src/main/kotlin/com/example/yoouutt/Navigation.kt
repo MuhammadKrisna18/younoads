@@ -70,7 +70,13 @@ fun MainNavigation() {
                 isPoppingFromPlayer = backStack.lastOrNull() is PlayerKey
                 backStack.removeLastOrNull()
             },
-            transitionSpec = GlobalNavigationTransitions.forwardTransitionSpec,
+            transitionSpec = {
+                if (isPlayerScreenVisible) {
+                    GlobalNavigationTransitions.playerForwardTransitionSpec(this)
+                } else {
+                    GlobalNavigationTransitions.forwardTransitionSpec(this)
+                }
+            },
             popTransitionSpec = {
                 if (isPoppingFromPlayer) {
                     GlobalNavigationTransitions.playerPopTransitionSpec(this)
