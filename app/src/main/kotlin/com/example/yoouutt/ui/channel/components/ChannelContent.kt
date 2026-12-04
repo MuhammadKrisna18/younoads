@@ -20,7 +20,6 @@ import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.ui.channel.ChannelSortOption
 import com.example.yoouutt.ui.channel.ChannelTab
 import com.example.yoouutt.ui.channel.PlaylistCard
-import com.example.yoouutt.ui.feed.VideoCard
 
 @Composable
 fun ChannelContent(
@@ -82,7 +81,7 @@ fun ChannelContent(
                     items = videos,
                     key = { it.id }
                 ) { video ->
-                    VideoCard(
+                    ChannelVideoRow(
                         video = video,
                         onClick = { onVideoClick(video) }
                     )
