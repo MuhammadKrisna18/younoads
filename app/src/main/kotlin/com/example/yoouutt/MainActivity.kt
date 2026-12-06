@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.yoouutt.di.LocalAppContainer
 import com.example.yoouutt.ui.language.LanguageManager
 import com.example.yoouutt.ui.player.PipActionHelper
 import com.example.yoouutt.ui.player.PipBroadcastReceiver
@@ -83,7 +84,8 @@ class MainActivity : ComponentActivity() {
                 LocalInPipMode provides inPipModeState.value,
                 LocalActivity provides this,
                 LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfig
+                LocalConfiguration provides localizedConfig,
+                LocalAppContainer provides YoouuttApp.instance.container
             ) {
                 YoouuttTheme(appTheme = currentTheme) {
                     var isSplashVisible by rememberSaveable { mutableStateOf(!hasShownSplash) }

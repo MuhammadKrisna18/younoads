@@ -5,13 +5,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
-import java.util.concurrent.TimeUnit
 
 class OkHttpDownloader(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build()
+    private val client: OkHttpClient = SharedHttpClient.withTimeouts(30, 30)
 ) : Downloader() {
 
     override fun execute(request: Request): Response {

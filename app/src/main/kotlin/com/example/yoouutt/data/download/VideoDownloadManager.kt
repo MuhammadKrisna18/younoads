@@ -11,6 +11,7 @@ import com.example.yoouutt.data.local.SqliteDownloadRepository
 import com.example.yoouutt.data.model.DownloadRequest
 import com.example.yoouutt.data.model.DownloadStatus
 import com.example.yoouutt.data.model.DownloadedVideo
+import com.example.yoouutt.data.network.SharedHttpClient
 import com.example.yoouutt.data.repository.DownloadRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,6 @@ import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 class VideoDownloadManager(
     private val context: Context,
@@ -40,13 +40,7 @@ class VideoDownloadManager(
 
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    private val httpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .retryOnConnectionFailure(true)
-        .build()
+    private val httpClient: OkHttpClient = SharedHttpClient.withTimeouts(20, 60)
 
     init {
         createNotificationChannel()

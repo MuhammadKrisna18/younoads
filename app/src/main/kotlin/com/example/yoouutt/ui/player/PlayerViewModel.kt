@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.example.yoouutt.YoouuttApp
 import com.example.yoouutt.data.download.VideoDownloadManager
 import com.example.yoouutt.data.model.CustomPlaylist
 import com.example.yoouutt.data.model.PlaylistContext
@@ -34,7 +33,7 @@ class PlayerViewModel(
     private val videoRepository: VideoRepository,
     private val savedVideoRepository: SavedVideoRepository,
     private val customPlaylistRepository: CustomPlaylistRepository,
-    private val downloadManager: VideoDownloadManager = YoouuttApp.instance.container.downloadManager
+    private val downloadManager: VideoDownloadManager
 ) : ViewModel() {
 
     val currentPlayback: StateFlow<ActivePlayback?> = playbackManager.currentPlayback

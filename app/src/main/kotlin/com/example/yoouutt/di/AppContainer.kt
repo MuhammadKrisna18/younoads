@@ -1,6 +1,7 @@
 package com.example.yoouutt.di
 
 import android.content.Context
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.yoouutt.data.download.VideoDownloadManager
 import com.example.yoouutt.data.local.SqliteCustomPlaylistRepository
 import com.example.yoouutt.data.local.SqliteDownloadRepository
@@ -25,6 +26,10 @@ interface AppContainer {
     val playbackManager: PlaybackManager
     val downloadRepository: DownloadRepository
     val downloadManager: VideoDownloadManager
+}
+
+val LocalAppContainer = staticCompositionLocalOf<AppContainer> {
+    error("AppContainer not provided")
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {

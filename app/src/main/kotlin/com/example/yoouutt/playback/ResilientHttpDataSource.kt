@@ -10,24 +10,16 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import okhttp3.ConnectionPool
+import com.example.yoouutt.data.network.SharedHttpClient
 import okhttp3.OkHttpClient
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 @OptIn(UnstableApi::class)
 class ResilientHttpDataSourceFactory(
     userAgent: String = DEFAULT_USER_AGENT
 ) : DataSource.Factory {
 
-    private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .retryOnConnectionFailure(true)
-        .build()
+    private val okHttpClient: OkHttpClient = SharedHttpClient.withTimeouts(15, 20)
 
     private val primaryFactory: HttpDataSource.Factory = OkHttpDataSource.Factory(okHttpClient)
         .setUserAgent(userAgent)

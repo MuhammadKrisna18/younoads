@@ -54,12 +54,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.yoouutt.R
-import com.example.yoouutt.YoouuttApp
 import com.example.yoouutt.data.model.CustomPlaylistItem
 import com.example.yoouutt.data.model.DownloadRequest
 import com.example.yoouutt.data.model.SavedVideo
 import com.example.yoouutt.data.model.StreamData
 import com.example.yoouutt.data.model.VideoItem
+import com.example.yoouutt.di.LocalAppContainer
 import com.example.yoouutt.ui.player.PlayerUtils
 import com.example.yoouutt.ui.player.components.AddToPlaylistBottomSheet
 import com.example.yoouutt.ui.player.components.CreatePlaylistDialog
@@ -88,7 +88,7 @@ fun VideoOptionsBottomSheet(
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val container = YoouuttApp.instance.container
+    val container = LocalAppContainer.current
     val savedVideoRepository = container.savedVideoRepository
     val customPlaylistRepository = container.customPlaylistRepository
     val playbackManager = container.playbackManager

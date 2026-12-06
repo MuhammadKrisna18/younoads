@@ -2,6 +2,7 @@ package com.example.yoouutt.data.repository.extractor
 
 import android.util.Log
 import com.example.yoouutt.data.model.VideoItem
+import com.example.yoouutt.data.network.SharedHttpClient
 import com.example.yoouutt.ui.channel.ChannelSortOption
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -9,13 +10,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
 class InnerTubeChannelSortHelper(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val client: OkHttpClient = SharedHttpClient.withTimeouts(15, 20)
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 

@@ -1,6 +1,7 @@
 package com.example.yoouutt.data.repository.extractor
 
 import com.example.yoouutt.data.model.StreamData
+import com.example.yoouutt.data.network.SharedHttpClient
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -9,13 +10,9 @@ import java.util.Collections
 import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import java.util.concurrent.TimeUnit
 
 class PipedFallbackExtractor(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(6, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .build()
+    private val client: OkHttpClient = SharedHttpClient.withTimeouts(6, 8)
 ) {
     private enum class ApiType {
         PIPED,
