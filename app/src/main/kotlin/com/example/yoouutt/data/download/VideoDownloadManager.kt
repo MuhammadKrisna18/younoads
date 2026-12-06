@@ -19,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -49,6 +50,36 @@ class VideoDownloadManager(
 
     init {
         createNotificationChannel()
+        scope.launch {
+            cleanupStaleDownloads()
+        }
+    }
+
+    private suspend fun cleanupStaleDownloads() {
+        try {
+            val downloads = repository.getDownloads().first()
+            for (item in downloads) {
+                if (item.status == DownloadStatus.DOWNLOADING && !activeJobs.containsKey(item.videoId)) {
+                    cleanTempFile(item.videoId)
+                    repository.updateFailed(item.videoId)
+                }
+            }
+            val dirs = listOfNotNull(
+                context.getExternalFilesDir(Environment.DIRECTORY_MOVIES),
+                context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)
+            )
+            for (dir in dirs) {
+                dir.listFiles()?.forEach { file ->
+                    if (file.isFile && file.name.endsWith(".tmp")) {
+                        val isActive = activeJobs.keys.any { file.name.startsWith(it) }
+                        if (!isActive) {
+                            file.delete()
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
     }
 
     fun getDownloads(): Flow<List<DownloadedVideo>> = repository.getDownloads()

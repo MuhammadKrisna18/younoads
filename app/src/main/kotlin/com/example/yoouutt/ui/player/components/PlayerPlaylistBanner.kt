@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.yoouutt.R
 import com.example.yoouutt.data.model.PlaylistContext
 import com.example.yoouutt.ui.theme.LocalYoouuttGradient
@@ -213,8 +215,15 @@ fun PlayerPlaylistBanner(
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 if (video.thumbnailUrl.isNotBlank()) {
+                                    val context = LocalContext.current
+                                    val thumbRequest = remember(video.thumbnailUrl, context) {
+                                        ImageRequest.Builder(context)
+                                            .data(video.thumbnailUrl)
+                                            .size(160, 90)
+                                            .build()
+                                    }
                                     AsyncImage(
-                                        model = video.thumbnailUrl,
+                                        model = thumbRequest,
                                         contentDescription = video.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()

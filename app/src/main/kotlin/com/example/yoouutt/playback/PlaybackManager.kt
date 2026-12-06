@@ -74,6 +74,7 @@ class PlaybackManager(
     val upcomingRecommendations: StateFlow<List<VideoItem>> = _upcomingRecommendations.asStateFlow()
 
     private var lastOfflineDownload: DownloadedVideo? = null
+    private var hasAttemptedStreamRecovery = false
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -185,6 +186,17 @@ class PlaybackManager(
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
+                        val active = _currentPlayback.value
+                        if (lastOfflineDownload == null &&
+                            !hasAttemptedStreamRecovery &&
+                            error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
+                            active != null
+                        ) {
+                            hasAttemptedStreamRecovery = true
+                            val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
+                            recoverExpiredStream(active, resumePosition)
+                            return
+                        }
                         _isBuffering.value = false
                         _isPlaying.value = false
                         _errorMessage.value = ErrorMessageMapper.mapPlaybackException(error, context)
@@ -220,6 +232,7 @@ class PlaybackManager(
 
     fun playVideo(videoUrl: String, title: String, uploaderName: String, clearPlaylist: Boolean = true) {
         lastOfflineDownload = null
+        hasAttemptedStreamRecovery = false
         if (clearPlaylist) {
             queueManager.clear()
         }
@@ -300,8 +313,58 @@ class PlaybackManager(
         }
     }
 
+    private fun recoverExpiredStream(active: ActivePlayback, resumePositionMs: Long) {
+        _isBuffering.value = true
+        _errorMessage.value = null
+        scope.launch {
+            videoRepository.getVideoStreams(active.videoUrl)
+                .onSuccess { streamData ->
+                    if (_currentPlayback.value?.videoUrl != active.videoUrl) {
+                        return@onSuccess
+                    }
+                    _currentPlayback.value = active.copy(
+                        title = streamData.title.ifBlank { active.title },
+                        uploaderName = streamData.uploaderName.ifBlank { active.uploaderName },
+                        videoId = streamData.videoId,
+                        streamData = streamData
+                    )
+                    _availableResolutions.value = streamData.availableResolutions
+                    val resolvedQuality = resolveInitialResolution(
+                        streamData.availableResolutions,
+                        streamData.selectedResolution,
+                        _defaultQuality.value
+                    )
+                    _currentResolution.value = resolvedQuality
+                    _availableAudioTracks.value = streamData.availableAudioTracks
+                    val resolvedAudio = streamData.selectedAudioTrack
+                        ?: streamData.availableAudioTracks.firstOrNull()
+                    _currentAudioTrack.value = resolvedAudio
+
+                    val metadata = buildMetadata(
+                        title = streamData.title.ifBlank { active.title },
+                        uploaderName = streamData.uploaderName.ifBlank { active.uploaderName },
+                        videoId = streamData.videoId
+                    )
+                    val mediaSource = mediaSourceBuilder.buildMediaSource(resolvedQuality, resolvedAudio, metadata)
+                    exoPlayer.setMediaSource(mediaSource)
+                    exoPlayer.prepare()
+                    if (resumePositionMs > 0L) {
+                        exoPlayer.seekTo(resumePositionMs)
+                    }
+                    exoPlayer.play()
+                    _isBuffering.value = false
+                }
+                .onFailure { throwable ->
+                    _isBuffering.value = false
+                    _isPlaying.value = false
+                    _errorMessage.value = ErrorMessageMapper.map(throwable, context, R.string.error_load_video)
+                }
+        }
+    }
+
     fun playOfflineVideo(download: DownloadedVideo) {
         lastOfflineDownload = download
+        hasAttemptedStreamRecovery = false
         val localFile = java.io.File(download.filePath)
         if (!localFile.exists()) {
             _isLoading.value = false

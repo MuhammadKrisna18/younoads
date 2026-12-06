@@ -5,9 +5,14 @@ import com.example.yoouutt.data.model.StreamData
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.data.model.VideoResolutionOption
 import com.example.yoouutt.util.TextFormatters
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.util.Collections
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 class PipedFallbackExtractor(
@@ -33,40 +38,91 @@ class PipedFallbackExtractor(
         FallbackEndpoint(ApiType.PIPED, "https://pipedapi.kavin.rocks")
     )
 
+    private val raceExecutor = Executors.newFixedThreadPool(endpoints.size)
+
+    @Volatile
+    private var lastWorkingEndpoint: FallbackEndpoint? = null
+
     fun extractStreamData(videoUrl: String): StreamData? {
         val videoId = extractVideoId(videoUrl)
         if (videoId.isBlank()) return null
 
-        for (endpoint in endpoints) {
-            try {
-                val targetUrl = when (endpoint.type) {
-                    ApiType.PIPED -> "${endpoint.baseUrl}/streams/$videoId"
-                    ApiType.INVIDIOUS -> "${endpoint.baseUrl}/api/v1/videos/$videoId"
+        val orderedEndpoints = lastWorkingEndpoint?.let { preferred ->
+            listOf(preferred) + endpoints.filter { it != preferred }
+        } ?: endpoints
+
+        val completionService = ExecutorCompletionService<Pair<FallbackEndpoint, StreamData?>>(raceExecutor)
+        val activeCalls = Collections.synchronizedList(mutableListOf<Call>())
+        val futures = orderedEndpoints.map { endpoint ->
+            completionService.submit {
+                endpoint to fetchFromEndpoint(endpoint, videoId, activeCalls)
+            }
+        }
+
+        try {
+            repeat(futures.size) {
+                val completed: Future<Pair<FallbackEndpoint, StreamData?>> = completionService.take()
+                val (endpoint, result) = try {
+                    completed.get()
+                } catch (_: Exception) {
+                    null to null
                 }
-
-                val request = Request.Builder()
-                    .url(targetUrl)
-                    .header("User-Agent", "Mozilla/5.0 (Android; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0")
-                    .build()
-
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use
-                    val bodyString = response.body?.string().orEmpty()
-                    if (bodyString.isBlank()) return@use
-
-                    val json = JSONObject(bodyString)
-                    val result = when (endpoint.type) {
-                        ApiType.PIPED -> parsePipedResponse(videoId, json)
-                        ApiType.INVIDIOUS -> parseInvidiousResponse(videoId, json)
+                if (result != null && endpoint != null) {
+                    lastWorkingEndpoint = endpoint
+                    futures.forEach { it.cancel(true) }
+                    synchronized(activeCalls) {
+                        activeCalls.forEach { it.cancel() }
                     }
-                    if (result != null) {
-                        return result
-                    }
+                    return result
                 }
-            } catch (_: Exception) {
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } finally {
+            futures.forEach { it.cancel(true) }
+            synchronized(activeCalls) {
+                activeCalls.forEach { it.cancel() }
             }
         }
         return null
+    }
+
+    private fun fetchFromEndpoint(
+        endpoint: FallbackEndpoint,
+        videoId: String,
+        activeCalls: MutableList<Call>
+    ): StreamData? {
+        return try {
+            val targetUrl = when (endpoint.type) {
+                ApiType.PIPED -> "${endpoint.baseUrl}/streams/$videoId"
+                ApiType.INVIDIOUS -> "${endpoint.baseUrl}/api/v1/videos/$videoId"
+            }
+
+            val request = Request.Builder()
+                .url(targetUrl)
+                .header("User-Agent", "Mozilla/5.0 (Android; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0")
+                .build()
+
+            val call = client.newCall(request)
+            activeCalls.add(call)
+            try {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) return null
+                    val bodyString = response.body?.string().orEmpty()
+                    if (bodyString.isBlank()) return null
+
+                    val json = JSONObject(bodyString)
+                    when (endpoint.type) {
+                        ApiType.PIPED -> parsePipedResponse(videoId, json)
+                        ApiType.INVIDIOUS -> parseInvidiousResponse(videoId, json)
+                    }
+                }
+            } finally {
+                activeCalls.remove(call)
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun extractVideoId(url: String): String {

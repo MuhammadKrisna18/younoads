@@ -109,6 +109,9 @@ fun MainNavigation() {
                         },
                         onPlaylistClick = { playlistUrl, playlistTitle ->
                             backStack.add(PlaylistKey(playlistUrl, playlistTitle))
+                        },
+                        onOpenDownloads = {
+                            backStack.add(DownloadsKey)
                         }
                     )
                 }

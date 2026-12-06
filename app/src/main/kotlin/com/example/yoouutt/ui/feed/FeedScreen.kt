@@ -54,6 +54,7 @@ fun FeedScreen(
     onChannelClick: (channelUrl: String, channelName: String) -> Unit,
     onPlaylistClick: (playlistUrl: String, playlistTitle: String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenDownloads: (() -> Unit)? = null,
     viewModel: FeedViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -220,7 +221,8 @@ fun FeedScreen(
                         is FeedUiState.Loading -> FeedSkeletonList()
                         is FeedUiState.Error -> FeedErrorState(
                             message = state.message,
-                            onRetry = ::refreshCurrentFeed
+                            onRetry = ::refreshCurrentFeed,
+                            onOpenDownloads = onOpenDownloads
                         )
                         is FeedUiState.Success -> {
                             if (state.items.isEmpty()) {

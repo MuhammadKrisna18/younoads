@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -74,7 +75,8 @@ fun FeedEmptyState(
 fun FeedErrorState(
     message: String,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDownloads: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier.padding(32.dp),
@@ -99,6 +101,19 @@ fun FeedErrorState(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.5.sp
             )
+        }
+        if (onOpenDownloads != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onOpenDownloads,
+                shape = RoundedCornerShape(50.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.error_open_downloads),
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.3.sp
+                )
+            }
         }
     }
 }

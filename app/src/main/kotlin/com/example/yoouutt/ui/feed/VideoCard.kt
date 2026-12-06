@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.yoouutt.R
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.ui.common.VideoOptionsBottomSheet
@@ -56,6 +58,7 @@ fun VideoCard(
     onToggleSave: (() -> Unit)? = null
 ) {
     val view = LocalView.current
+    val context = LocalContext.current
     var showOptionsSheet by remember { mutableStateOf(false) }
 
     Column(
@@ -114,8 +117,14 @@ fun VideoCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (video.uploaderAvatarUrl.isNotBlank()) {
+                    val avatarRequest = remember(video.uploaderAvatarUrl, context) {
+                        ImageRequest.Builder(context)
+                            .data(video.uploaderAvatarUrl)
+                            .size(128)
+                            .build()
+                    }
                     AsyncImage(
-                        model = video.uploaderAvatarUrl,
+                        model = avatarRequest,
                         contentDescription = video.uploaderName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()

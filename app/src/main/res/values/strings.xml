@@ -372,4 +372,5 @@
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="network_status_offline">No internet connection</string>
     <string name="network_status_online">Back online</string>
+    <string name="error_open_downloads">Open Offline Downloads</string>
 </resources>

@@ -372,4 +372,5 @@
     <string name="error_generic">Terjadi kesalahan. Silakan coba lagi.</string>
     <string name="network_status_offline">Tidak ada koneksi internet</string>
     <string name="network_status_online">Kembali terhubung ke internet</string>
+    <string name="error_open_downloads">Buka Unduhan Offline</string>
 </resources>
