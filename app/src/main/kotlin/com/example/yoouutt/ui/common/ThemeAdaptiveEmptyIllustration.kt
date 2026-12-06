@@ -36,7 +36,7 @@ fun ThemeAdaptiveEmptyIllustration(
     val themeGradient = LocalYoouuttGradient.current
     val backdropResId = theme.backdropResId
 
-    val isAnimeTheme = theme.category == ThemeCategory.ANIME || (theme.category == ThemeCategory.TIME_ADAPTIVE && theme.hasHologramBackdrop)
+    val isAnimeTheme = theme.category == ThemeCategory.ANIME
     if (isAnimeTheme && backdropResId != null) {
         Box(
             modifier = modifier

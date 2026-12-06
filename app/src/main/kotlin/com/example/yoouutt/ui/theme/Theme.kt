@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.yoouutt.ui.theme.time.SmartTimeEngine
 
 private val Shapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -480,60 +479,6 @@ fun AppTheme.gradientColors(context: Context? = null): List<Color> = when (this)
     AppTheme.MATCHA_ZEN -> listOf(MatchaPrimary, MatchaSecondary)
     AppTheme.OCEAN_ABYSS -> listOf(AbyssPrimary, AbyssSecondary)
     AppTheme.SUMIE_INK -> listOf(SumiePrimary, SumieSecondary)
-    AppTheme.DYNAMIC_DARK -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.secondary)
-        } else {
-            listOf(Color(0xFFD0BCFF), Color(0xFFCCC2DC))
-        }
-    }
-    AppTheme.DYNAMIC_AMOLED -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.tertiary)
-        } else {
-            listOf(Color(0xFF80D4FF), Color(0xFF4FD8EB))
-        }
-    }
-    AppTheme.DYNAMIC_LIGHT -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicLightColorScheme(context)
-            listOf(scheme.primary, scheme.secondary)
-        } else {
-            listOf(Color(0xFF6750A4), Color(0xFF625B71))
-        }
-    }
-    AppTheme.DYNAMIC_VIBRANT -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.tertiary)
-        } else {
-            listOf(Color(0xFF70F3FF), Color(0xFFFF79B0))
-        }
-    }
-    AppTheme.DYNAMIC_FROSTED -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary.copy(alpha = 0.85f), scheme.secondary.copy(alpha = 0.85f))
-        } else {
-            listOf(Color(0xFFB0C6FF), Color(0xFFD8E2FF))
-        }
-    }
-    AppTheme.TIME_YOUNO_CYCLE,
-    AppTheme.TIME_CIRCADIAN,
-    AppTheme.TIME_NATURE,
-    AppTheme.TIME_RETRO,
-    AppTheme.TIME_DYNAMIC -> SmartTimeEngine.resolveTheme(this).gradientColors(context)
-    AppTheme.DRACULA -> listOf(DraculaPink, DraculaPurple)
-    AppTheme.NORD -> listOf(NordFrostTeal, NordFrostBlue)
-    AppTheme.CATPPUCCIN_MOCHA -> listOf(MochaMauve, MochaPink)
-    AppTheme.RETRO_PIXEL -> listOf(RetroPixelBright, RetroPixelMid)
-    AppTheme.TERMINAL_HACKER -> listOf(TerminalGreen, TerminalLime)
-    AppTheme.VAPORWAVE -> listOf(VaporwaveHotPink, VaporwaveCyan)
-    AppTheme.SEPIA_MALAM -> listOf(SepiaAmber, SepiaGold)
-    AppTheme.KONTRAS_TINGGI -> listOf(HighContrastYellow, HighContrastWhite)
-    AppTheme.AMOLED_REDUP -> listOf(AmoledRedupCrimson, Color(0xFF8E0000))
 }
 
 fun AppTheme.previewColors(context: Context? = null): List<Color> = when (this) {
@@ -549,68 +494,6 @@ fun AppTheme.previewColors(context: Context? = null): List<Color> = when (this) 
     AppTheme.MATCHA_ZEN -> listOf(MatchaPrimary, MatchaSecondary, MatchaBackground)
     AppTheme.OCEAN_ABYSS -> listOf(AbyssPrimary, AbyssSecondary, AbyssBackground)
     AppTheme.SUMIE_INK -> listOf(SumiePrimary, SumieSecondary, SumieBackground)
-    AppTheme.DYNAMIC_DARK -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.secondary, scheme.background)
-        } else {
-            listOf(Color(0xFFD0BCFF), Color(0xFFCCC2DC), Color(0xFF1C1B1F))
-        }
-    }
-    AppTheme.DYNAMIC_AMOLED -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.secondary, PureBlack)
-        } else {
-            listOf(Color(0xFF80D4FF), Color(0xFF4FD8EB), PureBlack)
-        }
-    }
-    AppTheme.DYNAMIC_LIGHT -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicLightColorScheme(context)
-            listOf(scheme.primary, scheme.secondary, scheme.background)
-        } else {
-            listOf(Color(0xFF6750A4), Color(0xFF625B71), Color(0xFFFFFBFE))
-        }
-    }
-    AppTheme.DYNAMIC_VIBRANT -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.tertiary, Color(0xFF08080A))
-        } else {
-            listOf(Color(0xFF70F3FF), Color(0xFFFF79B0), Color(0xFF08080A))
-        }
-    }
-    AppTheme.DYNAMIC_FROSTED -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val scheme = dynamicDarkColorScheme(context)
-            listOf(scheme.primary, scheme.secondary, Color(0xFF12141A))
-        } else {
-            listOf(Color(0xFFB0C6FF), Color(0xFFD8E2FF), Color(0xFF12141A))
-        }
-    }
-    AppTheme.TIME_YOUNO_CYCLE -> listOf(SakuraPink, SunsetOrange, ElectricCyan)
-    AppTheme.TIME_CIRCADIAN -> listOf(Color(0xFF065FD4), SepiaAmber, AmoledRedupCrimson)
-    AppTheme.TIME_NATURE -> listOf(FuyuPrimary, MomijiPrimary, SumiePrimary)
-    AppTheme.TIME_RETRO -> listOf(RetroPixelBright, VaporwaveHotPink, TerminalGreen)
-    AppTheme.TIME_DYNAMIC -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val light = dynamicLightColorScheme(context)
-            val dark = dynamicDarkColorScheme(context)
-            listOf(light.primary, dark.secondary, dark.primary)
-        } else {
-            listOf(Color(0xFF6750A4), Color(0xFFB0C6FF), Color(0xFF80D4FF))
-        }
-    }
-    AppTheme.DRACULA -> listOf(DraculaPink, DraculaCyan, DraculaBackground)
-    AppTheme.NORD -> listOf(NordFrostTeal, NordFrostBlue, NordBackground)
-    AppTheme.CATPPUCCIN_MOCHA -> listOf(MochaMauve, MochaSapphire, MochaBackground)
-    AppTheme.RETRO_PIXEL -> listOf(RetroPixelBright, RetroPixelOutline, RetroPixelBackground)
-    AppTheme.TERMINAL_HACKER -> listOf(TerminalGreen, TerminalSurfaceVariant, TerminalBackground)
-    AppTheme.VAPORWAVE -> listOf(VaporwaveHotPink, VaporwaveCyan, VaporwaveBackground)
-    AppTheme.SEPIA_MALAM -> listOf(SepiaAmber, SepiaGold, SepiaBackground)
-    AppTheme.KONTRAS_TINGGI -> listOf(HighContrastYellow, HighContrastWhite, HighContrastBackground)
-    AppTheme.AMOLED_REDUP -> listOf(AmoledRedupCrimson, AmoledRedupSurfaceVariant, AmoledRedupBackground)
 }
 
 fun AppTheme.gradient(context: Context? = null): Brush = Brush.horizontalGradient(gradientColors(context))
@@ -628,81 +511,6 @@ fun AppTheme.colorScheme(context: Context? = null): ColorScheme = when (this) {
     AppTheme.MATCHA_ZEN -> MatchaZenColorScheme
     AppTheme.OCEAN_ABYSS -> OceanAbyssColorScheme
     AppTheme.SUMIE_INK -> SumieInkColorScheme
-    AppTheme.DYNAMIC_DARK -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context)
-        } else {
-            DynamicDarkFallbackColorScheme
-        }
-    }
-    AppTheme.DYNAMIC_AMOLED -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context).copy(
-                background = PureBlack,
-                surface = PureBlack,
-                surfaceVariant = Color(0xFF161616)
-            )
-        } else {
-            DynamicDarkFallbackColorScheme.copy(
-                background = PureBlack,
-                surface = PureBlack,
-                surfaceVariant = Color(0xFF161616)
-            )
-        }
-    }
-    AppTheme.DYNAMIC_LIGHT -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicLightColorScheme(context)
-        } else {
-            DynamicLightFallbackColorScheme
-        }
-    }
-    AppTheme.DYNAMIC_VIBRANT -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context).copy(
-                background = Color(0xFF08080A),
-                surface = Color(0xFF101014),
-                surfaceVariant = Color(0xFF1C1C24)
-            )
-        } else {
-            DynamicDarkFallbackColorScheme.copy(
-                primary = Color(0xFF70F3FF),
-                secondary = Color(0xFFFF79B0),
-                background = Color(0xFF08080A),
-                surface = Color(0xFF101014),
-                surfaceVariant = Color(0xFF1C1C24)
-            )
-        }
-    }
-    AppTheme.DYNAMIC_FROSTED -> {
-        if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context).copy(
-                background = Color(0xFF12141A),
-                surface = Color(0xFF1A1D24),
-                surfaceVariant = Color(0xFF242832)
-            )
-        } else {
-            DynamicDarkFallbackColorScheme.copy(
-                background = Color(0xFF12141A),
-                surface = Color(0xFF1A1D24),
-                surfaceVariant = Color(0xFF242832)
-            )
-        }
-    }
-    AppTheme.DRACULA -> DraculaColorScheme
-    AppTheme.NORD -> NordColorScheme
-    AppTheme.CATPPUCCIN_MOCHA -> CatppuccinMochaColorScheme
-    AppTheme.RETRO_PIXEL -> RetroPixelColorScheme
-    AppTheme.TERMINAL_HACKER -> TerminalHackerColorScheme
-    AppTheme.VAPORWAVE -> VaporwaveColorScheme
-    AppTheme.SEPIA_MALAM -> SepiaMalamColorScheme
-    AppTheme.KONTRAS_TINGGI -> KontrasTinggiColorScheme
-    AppTheme.AMOLED_REDUP -> AmoledRedupColorScheme
-    AppTheme.TIME_YOUNO_CYCLE,
-    AppTheme.TIME_CIRCADIAN,
-    AppTheme.TIME_NATURE,
-    AppTheme.TIME_RETRO,
-    AppTheme.TIME_DYNAMIC -> SmartTimeEngine.resolveTheme(this).colorScheme(context)
 }
 
 @Composable
@@ -711,13 +519,12 @@ fun YoouuttTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val effectiveTheme = SmartTimeEngine.rememberEffectiveTheme(appTheme)
     CompositionLocalProvider(
-        LocalYoouuttTheme provides effectiveTheme,
-        LocalYoouuttGradient provides effectiveTheme.gradient(context)
+        LocalYoouuttTheme provides appTheme,
+        LocalYoouuttGradient provides appTheme.gradient(context)
     ) {
         MaterialTheme(
-            colorScheme = effectiveTheme.colorScheme(context),
+            colorScheme = appTheme.colorScheme(context),
             typography = Typography,
             shapes = Shapes,
             content = content
