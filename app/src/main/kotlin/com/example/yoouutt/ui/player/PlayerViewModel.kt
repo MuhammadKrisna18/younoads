@@ -7,13 +7,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.example.yoouutt.YoouuttApp
 import com.example.yoouutt.data.download.VideoDownloadManager
 import com.example.yoouutt.data.model.CustomPlaylist
-import com.example.yoouutt.data.model.CustomPlaylistItem
-import com.example.yoouutt.data.model.DownloadRequest
-import com.example.yoouutt.data.model.DownloadStatus
-import com.example.yoouutt.data.model.FeedItem
 import com.example.yoouutt.data.model.PlaylistContext
-import com.example.yoouutt.data.model.SavedVideo
-import com.example.yoouutt.data.model.StreamData
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.data.model.VideoResolutionOption
 import com.example.yoouutt.data.repository.CustomPlaylistRepository
@@ -23,15 +17,10 @@ import com.example.yoouutt.data.repository.WatchHistoryRepository
 import com.example.yoouutt.playback.ActivePlayback
 import com.example.yoouutt.playback.PlaybackManager
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SeekFeedback(
@@ -62,18 +51,24 @@ class PlayerViewModel(
     val seekIntervalSeconds: StateFlow<Int> = playbackManager.seekIntervalSeconds
     val availableSeekIntervals = listOf(5, 10, 15, 20)
 
-    val customPlaylists: StateFlow<List<CustomPlaylist>> = customPlaylistRepository
-        .getCustomPlaylists()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val recommendationsDelegate = PlayerRecommendationsDelegate(
+        playbackManager = playbackManager,
+        historyRepository = historyRepository,
+        videoRepository = videoRepository,
+        scope = viewModelScope
+    )
+    private val libraryDelegate = PlayerLibraryDelegate(
+        playbackManager = playbackManager,
+        savedVideoRepository = savedVideoRepository,
+        customPlaylistRepository = customPlaylistRepository,
+        downloadManager = downloadManager,
+        scope = viewModelScope
+    )
 
-    private val _isAddToPlaylistSheetVisible = MutableStateFlow(false)
-    val isAddToPlaylistSheetVisible: StateFlow<Boolean> = _isAddToPlaylistSheetVisible.asStateFlow()
-
-    private val _isCreatePlaylistDialogVisible = MutableStateFlow(false)
-    val isCreatePlaylistDialogVisible: StateFlow<Boolean> = _isCreatePlaylistDialogVisible.asStateFlow()
-
-    private val _currentVideoPlaylistIds = MutableStateFlow<Set<Long>>(emptySet())
-    val currentVideoPlaylistIds: StateFlow<Set<Long>> = _currentVideoPlaylistIds.asStateFlow()
+    val customPlaylists: StateFlow<List<CustomPlaylist>> = libraryDelegate.customPlaylists
+    val isAddToPlaylistSheetVisible: StateFlow<Boolean> = libraryDelegate.isAddToPlaylistSheetVisible
+    val isCreatePlaylistDialogVisible: StateFlow<Boolean> = libraryDelegate.isCreatePlaylistDialogVisible
+    val currentVideoPlaylistIds: StateFlow<Set<Long>> = libraryDelegate.currentVideoPlaylistIds
 
     fun playNextInPlaylist() {
         playbackManager.playNextInPlaylist()
@@ -127,16 +122,10 @@ class PlayerViewModel(
     private val _isDescriptionExpanded = MutableStateFlow(false)
     val isDescriptionExpanded: StateFlow<Boolean> = _isDescriptionExpanded.asStateFlow()
 
-    private val _isSaved = MutableStateFlow(false)
-    val isSaved: StateFlow<Boolean> = _isSaved.asStateFlow()
-
-    private val _isDownloaded = MutableStateFlow(false)
-    val isDownloaded: StateFlow<Boolean> = _isDownloaded.asStateFlow()
-
-    private val _isDownloadDialogVisible = MutableStateFlow(false)
-    val isDownloadDialogVisible: StateFlow<Boolean> = _isDownloadDialogVisible.asStateFlow()
-
-    val downloadProgressMap: StateFlow<Map<String, Int>> = downloadManager.downloadProgressMap
+    val isSaved: StateFlow<Boolean> = libraryDelegate.isSaved
+    val isDownloaded: StateFlow<Boolean> = libraryDelegate.isDownloaded
+    val isDownloadDialogVisible: StateFlow<Boolean> = libraryDelegate.isDownloadDialogVisible
+    val downloadProgressMap: StateFlow<Map<String, Int>> = libraryDelegate.downloadProgressMap
 
     val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     private val _speedIndex = MutableStateFlow(2)
@@ -157,14 +146,9 @@ class PlayerViewModel(
     private val _seekFeedback = MutableStateFlow<SeekFeedback?>(null)
     val seekFeedback: StateFlow<SeekFeedback?> = _seekFeedback.asStateFlow()
 
-    private val _recommendedVideos = MutableStateFlow<List<VideoItem>>(emptyList())
-    val recommendedVideos: StateFlow<List<VideoItem>> = _recommendedVideos.asStateFlow()
+    val recommendedVideos: StateFlow<List<VideoItem>> = recommendationsDelegate.recommendedVideos
+    val isLoadingRecommendations: StateFlow<Boolean> = recommendationsDelegate.isLoadingRecommendations
 
-    private val _isLoadingRecommendations = MutableStateFlow(false)
-    val isLoadingRecommendations: StateFlow<Boolean> = _isLoadingRecommendations.asStateFlow()
-
-    private var recommendationJob: Job? = null
-    private var currentLoadedRecommendationVideoId: String? = null
     private var controlsTimeoutJob: Job? = null
     private var seekFeedbackJob: Job? = null
     private var progressTrackingJob: Job? = null
@@ -173,193 +157,34 @@ class PlayerViewModel(
 
     init {
         startProgressTracking()
-        observeCurrentPlaybackForRecommendations()
-        observeDownloads()
+        observeCurrentPlayback()
     }
 
-    private fun observeDownloads() {
-        viewModelScope.launch {
-            downloadManager.getDownloads().collect { downloads ->
-                val currentId = currentPlayback.value?.videoId.orEmpty()
-                if (currentId.isNotBlank()) {
-                    _isDownloaded.value = downloads.any { it.videoId == currentId && it.status == DownloadStatus.COMPLETED }
-                }
-            }
-        }
-    }
+    fun showDownloadDialog() = libraryDelegate.showDownloadDialog()
 
-    private fun checkDownloadedStatus(videoId: String) {
-        if (videoId.isBlank()) {
-            _isDownloaded.value = false
-            return
-        }
-        viewModelScope.launch {
-            _isDownloaded.value = downloadManager.isDownloaded(videoId)
-        }
-    }
-
-    fun showDownloadDialog() {
-        _isDownloadDialogVisible.value = true
-    }
-
-    fun dismissDownloadDialog() {
-        _isDownloadDialogVisible.value = false
-    }
+    fun dismissDownloadDialog() = libraryDelegate.dismissDownloadDialog()
 
     fun startDownload(
         qualityLabel: String,
         downloadUrl: String,
         audioDownloadUrl: String? = null,
         isAudioOnly: Boolean
-    ) {
-        val playback = currentPlayback.value ?: return
-        val id = playback.videoId.ifBlank { PlayerUtils.extractVideoId(playback.videoUrl) }
-        val thumbUrl = if (id.isNotBlank()) "https://i.ytimg.com/vi/$id/hqdefault.jpg" else ""
-        val request = DownloadRequest(
-            videoId = id,
-            videoUrl = playback.videoUrl,
-            title = playback.title,
-            uploader = playback.uploaderName,
-            thumbnailUrl = thumbUrl,
-            downloadUrl = downloadUrl,
-            audioDownloadUrl = audioDownloadUrl,
-            qualityLabel = qualityLabel,
-            isAudioOnly = isAudioOnly,
-            durationMs = _durationMs.value
-        )
-        downloadManager.startDownload(request)
-        _isDownloadDialogVisible.value = false
-    }
+    ) = libraryDelegate.startDownload(
+        qualityLabel = qualityLabel,
+        downloadUrl = downloadUrl,
+        audioDownloadUrl = audioDownloadUrl,
+        isAudioOnly = isAudioOnly,
+        durationMs = _durationMs.value
+    )
 
     fun initVideo(videoUrl: String) {
     }
 
-    private fun observeCurrentPlaybackForRecommendations() {
+    private fun observeCurrentPlayback() {
         viewModelScope.launch {
             playbackManager.currentPlayback.collect { playback ->
-                if (playback != null) {
-                    val videoKey = playback.videoId.ifBlank { playback.videoUrl }
-                    checkSavedStatus(videoKey)
-                    checkDownloadedStatus(playback.videoId)
-                    if (playback.videoUrl.startsWith("file:")) {
-                        _isLoadingRecommendations.value = false
-                        _recommendedVideos.value = emptyList()
-                    } else if (playback.streamData != null) {
-                        if (currentLoadedRecommendationVideoId != videoKey) {
-                            currentLoadedRecommendationVideoId = videoKey
-                            loadRecommendations(playback)
-                        }
-                    } else {
-                        _isLoadingRecommendations.value = true
-                    }
-                } else {
-                    _isSaved.value = false
-                    _isDownloaded.value = false
-                    currentLoadedRecommendationVideoId = null
-                    recommendationJob?.cancel()
-                    _recommendedVideos.value = emptyList()
-                    playbackManager.setUpcomingRecommendations(emptyList())
-                    _isLoadingRecommendations.value = false
-                }
-            }
-        }
-    }
-
-    private fun extractTopicQuery(title: String, uploader: String): String {
-        val stopWords = setOf(
-            "dan", "yang", "di", "ke", "dari", "ini", "itu", "untuk", "pada", "dengan", "adalah",
-            "buat", "full", "eps", "episode", "part", "official", "video", "the", "a", "an", "in",
-            "on", "at", "to", "for", "of", "with", "by"
-        )
-        val cleanedWords = title.replace(Regex("[^a-zA-Z0-9\\s]"), " ")
-            .split("\\s+".toRegex())
-            .filter { it.isNotBlank() && it.length > 2 && it.lowercase() !in stopWords }
-        val topicKeywords = cleanedWords.take(4).joinToString(" ")
-        return if (topicKeywords.isNotBlank()) {
-            topicKeywords
-        } else if (uploader.isNotBlank()) {
-            uploader
-        } else {
-            title.take(30)
-        }
-    }
-
-    private fun loadRecommendations(playback: ActivePlayback) {
-        recommendationJob?.cancel()
-        recommendationJob = viewModelScope.launch {
-            _isLoadingRecommendations.value = true
-            val streamData = playback.streamData
-            val currentId = playback.videoId
-            val currentUrl = playback.videoUrl
-
-            val existingRelated = streamData?.relatedVideos.orEmpty().filter {
-                it.id != currentId && it.url != currentUrl
-            }
-
-            val targetChannel = streamData?.uploaderUrl?.takeIf { it.isNotBlank() } ?: playback.uploaderName
-            val topicQuery = extractTopicQuery(playback.title, playback.uploaderName)
-
-            coroutineScope {
-                val channelDeferred = async {
-                    if (targetChannel.isNotBlank()) {
-                        videoRepository.getChannelDetails(targetChannel)
-                            .getOrNull()
-                            ?.videos
-                            .orEmpty()
-                            .filter { it.id != currentId && it.url != currentUrl }
-                            .take(3)
-                    } else {
-                        emptyList()
-                    }
-                }
-
-                val similarDeferred = async {
-                    if (topicQuery.isNotBlank()) {
-                        videoRepository.searchVideos(topicQuery)
-                            .getOrNull()
-                            .orEmpty()
-                            .filter { it.id != currentId && it.url != currentUrl }
-                            .take(8)
-                    } else {
-                        emptyList()
-                    }
-                }
-
-                val personalDeferred = async {
-                    val watchedHistory = historyRepository.getHistory().firstOrNull().orEmpty()
-                    if (watchedHistory.isNotEmpty()) {
-                        videoRepository.getPersonalizedFeed(watchedHistory)
-                            .getOrNull()
-                            .orEmpty()
-                            .filterIsInstance<FeedItem.Video>()
-                            .map { it.video }
-                            .filter { it.id != currentId && it.url != currentUrl }
-                            .take(6)
-                    } else {
-                        emptyList()
-                    }
-                }
-
-                val channelVideos = channelDeferred.await()
-                val similarVideos = similarDeferred.await()
-                val personalVideos = personalDeferred.await()
-
-                val pool = mutableListOf<VideoItem>()
-                pool.addAll(existingRelated.take(4))
-                pool.addAll(similarVideos)
-                pool.addAll(personalVideos)
-                pool.addAll(channelVideos)
-
-                val distinctCandidates = pool.distinctBy { it.id }
-                val finalRecommendations = if (distinctCandidates.isNotEmpty()) {
-                    distinctCandidates.shuffled()
-                } else {
-                    existingRelated
-                }
-
-                _recommendedVideos.value = finalRecommendations
-                playbackManager.setUpcomingRecommendations(finalRecommendations)
-                _isLoadingRecommendations.value = false
+                libraryDelegate.onPlaybackChanged(playback)
+                recommendationsDelegate.onPlaybackChanged(playback)
             }
         }
     }
@@ -595,113 +420,21 @@ class PlayerViewModel(
         _isDescriptionExpanded.value = !_isDescriptionExpanded.value
     }
 
-    private fun checkSavedStatus(videoId: String) {
-        viewModelScope.launch {
-            _isSaved.value = savedVideoRepository.isSaved(videoId)
-        }
-    }
+    fun toggleSave() = libraryDelegate.toggleSave()
 
-    fun toggleSave() {
-        val playback = playbackManager.currentPlayback.value ?: return
-        val id = playback.videoId.ifBlank { PlayerUtils.extractVideoId(playback.videoUrl) }
-        val thumbUrl = if (id.isNotBlank()) "https://i.ytimg.com/vi/$id/hqdefault.jpg" else ""
-        viewModelScope.launch {
-            if (_isSaved.value) {
-                savedVideoRepository.removeSavedVideo(id)
-                _isSaved.value = false
-            } else {
-                val video = SavedVideo(
-                    videoId = id,
-                    url = playback.videoUrl,
-                    title = playback.title,
-                    uploader = playback.uploaderName,
-                    thumbnailUrl = thumbUrl,
-                    savedAt = System.currentTimeMillis()
-                )
-                savedVideoRepository.saveVideo(video)
-                _isSaved.value = true
-            }
-        }
-    }
+    fun showAddToPlaylistSheet() = libraryDelegate.showAddToPlaylistSheet()
 
-    fun showAddToPlaylistSheet() {
-        val playback = playbackManager.currentPlayback.value ?: return
-        val id = playback.videoId.ifBlank { PlayerUtils.extractVideoId(playback.videoUrl) }
-        viewModelScope.launch {
-            updateCurrentVideoPlaylists(id)
-            _isAddToPlaylistSheetVisible.value = true
-        }
-    }
+    fun dismissAddToPlaylistSheet() = libraryDelegate.dismissAddToPlaylistSheet()
 
-    fun dismissAddToPlaylistSheet() {
-        _isAddToPlaylistSheetVisible.value = false
-    }
+    fun showCreatePlaylistDialog() = libraryDelegate.showCreatePlaylistDialog()
 
-    fun showCreatePlaylistDialog() {
-        _isCreatePlaylistDialogVisible.value = true
-    }
+    fun dismissCreatePlaylistDialog() = libraryDelegate.dismissCreatePlaylistDialog()
 
-    fun dismissCreatePlaylistDialog() {
-        _isCreatePlaylistDialogVisible.value = false
-    }
+    fun createPlaylistAndAddCurrentVideo(title: String, description: String = "") =
+        libraryDelegate.createPlaylistAndAddCurrentVideo(title, description, exoPlayer.duration)
 
-    fun createPlaylistAndAddCurrentVideo(title: String, description: String = "") {
-        val playback = playbackManager.currentPlayback.value ?: return
-        val id = playback.videoId.ifBlank { PlayerUtils.extractVideoId(playback.videoUrl) }
-        val thumbUrl = if (id.isNotBlank()) "https://i.ytimg.com/vi/$id/hqdefault.jpg" else ""
-        val durFormatted = if (exoPlayer.duration > 0) PlayerUtils.formatTime(exoPlayer.duration) else ""
-        viewModelScope.launch {
-            val newPlaylistId = customPlaylistRepository.createPlaylist(title, description)
-            val item = CustomPlaylistItem(
-                playlistId = newPlaylistId,
-                videoId = id,
-                url = playback.videoUrl,
-                title = playback.title,
-                uploader = playback.uploaderName,
-                thumbnailUrl = thumbUrl,
-                duration = durFormatted
-            )
-            customPlaylistRepository.addVideoToPlaylist(newPlaylistId, item)
-            updateCurrentVideoPlaylists(id)
-            _isCreatePlaylistDialogVisible.value = false
-        }
-    }
-
-    fun toggleVideoInPlaylist(playlistId: Long) {
-        val playback = playbackManager.currentPlayback.value ?: return
-        val id = playback.videoId.ifBlank { PlayerUtils.extractVideoId(playback.videoUrl) }
-        val thumbUrl = if (id.isNotBlank()) "https://i.ytimg.com/vi/$id/hqdefault.jpg" else ""
-        val durFormatted = if (exoPlayer.duration > 0) PlayerUtils.formatTime(exoPlayer.duration) else ""
-        viewModelScope.launch {
-            val isInPlaylist = customPlaylistRepository.isVideoInPlaylist(playlistId, id)
-            if (isInPlaylist) {
-                customPlaylistRepository.removeVideoFromPlaylist(playlistId, id)
-            } else {
-                val item = CustomPlaylistItem(
-                    playlistId = playlistId,
-                    videoId = id,
-                    url = playback.videoUrl,
-                    title = playback.title,
-                    uploader = playback.uploaderName,
-                    thumbnailUrl = thumbUrl,
-                    duration = durFormatted
-                )
-                customPlaylistRepository.addVideoToPlaylist(playlistId, item)
-            }
-            updateCurrentVideoPlaylists(id)
-        }
-    }
-
-    private suspend fun updateCurrentVideoPlaylists(videoId: String) {
-        val playlists = customPlaylistRepository.getCustomPlaylists().firstOrNull().orEmpty()
-        val containingIds = mutableSetOf<Long>()
-        for (p in playlists) {
-            if (customPlaylistRepository.isVideoInPlaylist(p.id, videoId)) {
-                containingIds.add(p.id)
-            }
-        }
-        _currentVideoPlaylistIds.value = containingIds
-    }
+    fun toggleVideoInPlaylist(playlistId: Long) =
+        libraryDelegate.toggleVideoInPlaylist(playlistId, exoPlayer.duration)
 
     fun playRelatedVideo(url: String, title: String, uploader: String) {
         playbackManager.playVideo(url, title, uploader)
@@ -716,9 +449,7 @@ class PlayerViewModel(
         progressTrackingJob?.cancel()
         controlsTimeoutJob?.cancel()
         seekFeedbackJob?.cancel()
-        recommendationJob?.cancel()
-        currentLoadedRecommendationVideoId = null
-        playbackManager.setUpcomingRecommendations(emptyList())
+        recommendationsDelegate.clear()
         accumulatedSeekSeconds = 0
         currentSeekDirection = null
     }

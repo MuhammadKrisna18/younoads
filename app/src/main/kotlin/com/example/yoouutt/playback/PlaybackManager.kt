@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -21,11 +20,9 @@ import com.example.yoouutt.data.model.AudioTrackOption
 import com.example.yoouutt.data.model.DefaultVideoQuality
 import com.example.yoouutt.data.model.DownloadedVideo
 import com.example.yoouutt.data.model.PlaylistContext
-import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.StreamData
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.data.model.VideoResolutionOption
-import com.example.yoouutt.data.model.WatchHistoryItem
 import com.example.yoouutt.data.repository.NewPipeVideoRepository
 import com.example.yoouutt.data.repository.VideoRepository
 import com.example.yoouutt.data.repository.WatchHistoryRepository
@@ -57,6 +54,7 @@ class PlaybackManager(
     private val playerPreferences: PlayerPreferences = PlayerPreferences(context)
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val historyHelper = PlaybackHistoryHelper(historyRepository, scope)
 
     private val _currentPlayback = MutableStateFlow<ActivePlayback?>(null)
     val currentPlayback: StateFlow<ActivePlayback?> = _currentPlayback.asStateFlow()
@@ -109,26 +107,6 @@ class PlaybackManager(
     fun setDefaultQuality(quality: DefaultVideoQuality) {
         _defaultQuality.value = quality
         playerPreferences.defaultQuality = quality.code
-    }
-
-    private fun resolveInitialResolution(
-        available: List<VideoResolutionOption>,
-        defaultExtractorResolution: VideoResolutionOption?,
-        preferredQuality: DefaultVideoQuality
-    ): VideoResolutionOption? {
-        if (available.isEmpty()) return defaultExtractorResolution
-        if (preferredQuality == DefaultVideoQuality.AUTO) {
-            return defaultExtractorResolution ?: available.firstOrNull()
-        }
-        val target = preferredQuality.targetHeight
-        val exactMatch = available.find { it.height == target }
-        if (exactMatch != null) return exactMatch
-
-        val closestBelow = available.filter { it.height <= target }.maxByOrNull { it.height }
-        if (closestBelow != null) return closestBelow
-
-        val lowest = available.minByOrNull { it.height }
-        return lowest ?: defaultExtractorResolution ?: available.firstOrNull()
     }
 
     val playlistContext: StateFlow<PlaylistContext?> = queueManager.playlistContext
@@ -262,49 +240,10 @@ class PlaybackManager(
         scope.launch {
             videoRepository.getVideoStreams(videoUrl)
                 .onSuccess { streamData ->
-                    _currentPlayback.value = ActivePlayback(
-                        videoUrl = videoUrl,
-                        title = streamData.title.ifBlank { title },
-                        uploaderName = streamData.uploaderName.ifBlank { uploaderName },
-                        videoId = streamData.videoId,
-                        streamData = streamData
-                    )
-                    _availableResolutions.value = streamData.availableResolutions
-                    val initialResolution = resolveInitialResolution(
-                        streamData.availableResolutions,
-                        streamData.selectedResolution,
-                        _defaultQuality.value
-                    )
-                    _currentResolution.value = initialResolution
-                    _availableAudioTracks.value = streamData.availableAudioTracks
-                    val initialAudioTrack = streamData.selectedAudioTrack
-                        ?: streamData.availableAudioTracks.firstOrNull()
-                    _currentAudioTrack.value = initialAudioTrack
                     _isLoading.value = false
-
-                    val history = historyRepository.getWatchHistory(streamData.videoId)
-                    val resumePos = if (history != null && history.lastPlaybackPositionMs > 5000L &&
-                        (history.totalDurationMs <= 0L || history.lastPlaybackPositionMs < (history.totalDurationMs * 0.95))
-                    ) {
-                        history.lastPlaybackPositionMs
-                    } else {
-                        null
-                    }
+                    val resumePos = historyHelper.resolveResumePosition(streamData.videoId)
                     _resumePositionMs.value = resumePos
-
-                    val metadata = buildMetadata(
-                        title = streamData.title.ifBlank { title },
-                        uploaderName = streamData.uploaderName.ifBlank { uploaderName },
-                        videoId = streamData.videoId
-                    )
-
-                    val mediaSource = mediaSourceBuilder.buildMediaSource(initialResolution, initialAudioTrack, metadata)
-                    exoPlayer.setMediaSource(mediaSource)
-                    exoPlayer.prepare()
-                    if (resumePos != null && resumePos > 0L) {
-                        exoPlayer.seekTo(resumePos)
-                    }
-                    exoPlayer.play()
+                    applyStreamData(videoUrl, title, uploaderName, streamData, resumePos ?: 0L)
                 }
                 .onFailure { throwable ->
                     _isLoading.value = false
@@ -322,36 +261,7 @@ class PlaybackManager(
                     if (_currentPlayback.value?.videoUrl != active.videoUrl) {
                         return@onSuccess
                     }
-                    _currentPlayback.value = active.copy(
-                        title = streamData.title.ifBlank { active.title },
-                        uploaderName = streamData.uploaderName.ifBlank { active.uploaderName },
-                        videoId = streamData.videoId,
-                        streamData = streamData
-                    )
-                    _availableResolutions.value = streamData.availableResolutions
-                    val resolvedQuality = resolveInitialResolution(
-                        streamData.availableResolutions,
-                        streamData.selectedResolution,
-                        _defaultQuality.value
-                    )
-                    _currentResolution.value = resolvedQuality
-                    _availableAudioTracks.value = streamData.availableAudioTracks
-                    val resolvedAudio = streamData.selectedAudioTrack
-                        ?: streamData.availableAudioTracks.firstOrNull()
-                    _currentAudioTrack.value = resolvedAudio
-
-                    val metadata = buildMetadata(
-                        title = streamData.title.ifBlank { active.title },
-                        uploaderName = streamData.uploaderName.ifBlank { active.uploaderName },
-                        videoId = streamData.videoId
-                    )
-                    val mediaSource = mediaSourceBuilder.buildMediaSource(resolvedQuality, resolvedAudio, metadata)
-                    exoPlayer.setMediaSource(mediaSource)
-                    exoPlayer.prepare()
-                    if (resumePositionMs > 0L) {
-                        exoPlayer.seekTo(resumePositionMs)
-                    }
-                    exoPlayer.play()
+                    applyStreamData(active.videoUrl, active.title, active.uploaderName, streamData, resumePositionMs)
                     _isBuffering.value = false
                 }
                 .onFailure { throwable ->
@@ -360,6 +270,48 @@ class PlaybackManager(
                     _errorMessage.value = ErrorMessageMapper.map(throwable, context, R.string.error_load_video)
                 }
         }
+    }
+
+    private fun applyStreamData(
+        videoUrl: String,
+        fallbackTitle: String,
+        fallbackUploader: String,
+        streamData: StreamData,
+        seekPositionMs: Long
+    ) {
+        val resolvedTitle = streamData.title.ifBlank { fallbackTitle }
+        val resolvedUploader = streamData.uploaderName.ifBlank { fallbackUploader }
+        _currentPlayback.value = ActivePlayback(
+            videoUrl = videoUrl,
+            title = resolvedTitle,
+            uploaderName = resolvedUploader,
+            videoId = streamData.videoId,
+            streamData = streamData
+        )
+        _availableResolutions.value = streamData.availableResolutions
+        val resolvedQuality = PlaybackMediaHelper.resolveInitialResolution(
+            streamData.availableResolutions,
+            streamData.selectedResolution,
+            _defaultQuality.value
+        )
+        _currentResolution.value = resolvedQuality
+        _availableAudioTracks.value = streamData.availableAudioTracks
+        val resolvedAudio = streamData.selectedAudioTrack
+            ?: streamData.availableAudioTracks.firstOrNull()
+        _currentAudioTrack.value = resolvedAudio
+
+        val metadata = PlaybackMediaHelper.buildMetadata(
+            title = resolvedTitle,
+            uploaderName = resolvedUploader,
+            videoId = streamData.videoId
+        )
+        val mediaSource = mediaSourceBuilder.buildMediaSource(resolvedQuality, resolvedAudio, metadata)
+        exoPlayer.setMediaSource(mediaSource)
+        exoPlayer.prepare()
+        if (seekPositionMs > 0L) {
+            exoPlayer.seekTo(seekPositionMs)
+        }
+        exoPlayer.play()
     }
 
     fun playOfflineVideo(download: DownloadedVideo) {
@@ -386,7 +338,7 @@ class PlaybackManager(
         _upcomingRecommendations.value = emptyList()
 
         val fileUri = Uri.fromFile(localFile)
-        val metadata = buildMetadata(
+        val metadata = PlaybackMediaHelper.buildMetadata(
             title = download.title,
             uploaderName = download.uploader,
             videoId = download.videoId
@@ -465,26 +417,11 @@ class PlaybackManager(
     }
 
     fun saveProgress() {
-        val current = _currentPlayback.value ?: return
-        val pos = exoPlayer.currentPosition
-        val dur = exoPlayer.duration
-        val videoId = current.videoId
-        if (videoId.isBlank() || pos < 1000L) return
-
-        val thumbnail = if (videoId.isNotBlank()) "https://i.ytimg.com/vi/$videoId/hqdefault.jpg" else ""
-        scope.launch {
-            val item = WatchHistoryItem(
-                videoId = videoId,
-                videoUrl = current.videoUrl,
-                title = current.title,
-                uploaderName = current.uploaderName,
-                thumbnailUrl = thumbnail,
-                lastPlaybackPositionMs = pos,
-                totalDurationMs = dur,
-                lastWatchedTimestamp = System.currentTimeMillis()
-            )
-            historyRepository.saveWatchHistory(item)
-        }
+        historyHelper.saveProgress(
+            current = _currentPlayback.value,
+            positionMs = exoPlayer.currentPosition,
+            durationMs = exoPlayer.duration
+        )
     }
 
     fun selectResolution(option: VideoResolutionOption) {
@@ -493,7 +430,7 @@ class PlaybackManager(
         if (_currentResolution.value == option) return
 
         _currentResolution.value = option
-        val metadata = buildMetadata(
+        val metadata = PlaybackMediaHelper.buildMetadata(
             title = streamData.title.ifBlank { current.title },
             uploaderName = streamData.uploaderName.ifBlank { current.uploaderName },
             videoId = streamData.videoId
@@ -512,7 +449,7 @@ class PlaybackManager(
         val updatedRes = currentRes?.copy(audioUrl = track.audioUrl) ?: currentRes
         _currentResolution.value = updatedRes
 
-        val metadata = buildMetadata(
+        val metadata = PlaybackMediaHelper.buildMetadata(
             title = streamData.title.ifBlank { current.title },
             uploaderName = streamData.uploaderName.ifBlank { current.uploaderName },
             videoId = streamData.videoId
@@ -523,20 +460,20 @@ class PlaybackManager(
 
     fun playPlaylistVideo(context: PlaylistContext, index: Int) {
         val targetVideo = queueManager.setPlaylist(context, index) ?: return
-        recordWatchedPlaylist(context, targetVideo)
+        historyHelper.recordWatchedPlaylist(context, targetVideo)
         playVideo(targetVideo.url, targetVideo.title, targetVideo.uploaderName, clearPlaylist = false)
     }
 
     fun playNextInPlaylist(): Boolean {
         val (updatedContext, targetVideo) = queueManager.getNextTarget() ?: return false
-        recordWatchedPlaylist(updatedContext, targetVideo)
+        historyHelper.recordWatchedPlaylist(updatedContext, targetVideo)
         playVideo(targetVideo.url, targetVideo.title, targetVideo.uploaderName, clearPlaylist = false)
         return true
     }
 
     fun playPreviousInPlaylist(): Boolean {
         val (updatedContext, targetVideo) = queueManager.getPreviousTarget() ?: return false
-        recordWatchedPlaylist(updatedContext, targetVideo)
+        historyHelper.recordWatchedPlaylist(updatedContext, targetVideo)
         playVideo(targetVideo.url, targetVideo.title, targetVideo.uploaderName, clearPlaylist = false)
         return true
     }
@@ -691,19 +628,6 @@ class PlaybackManager(
         playerPreferences.seekIntervalSeconds = seconds
     }
 
-    private fun buildMetadata(title: String, uploaderName: String, videoId: String): MediaMetadata {
-        val artworkUri = if (videoId.isNotBlank()) {
-            Uri.parse("https://i.ytimg.com/vi/$videoId/hqdefault.jpg")
-        } else {
-            null
-        }
-        return MediaMetadata.Builder()
-            .setTitle(title)
-            .setArtist(uploaderName)
-            .setArtworkUri(artworkUri)
-            .build()
-    }
-
     private fun switchMediaSource(source: MediaSource) {
         val currentPos = exoPlayer.currentPosition
         val wasPlaying = exoPlayer.isPlaying
@@ -714,20 +638,6 @@ class PlaybackManager(
         }
         if (wasPlaying) {
             exoPlayer.play()
-        }
-    }
-
-    private fun recordWatchedPlaylist(context: PlaylistContext, targetVideo: VideoItem) {
-        scope.launch {
-            val playlistItem = PlaylistItem(
-                id = context.playlistId,
-                url = context.playlistId,
-                title = context.playlistTitle,
-                thumbnailUrl = targetVideo.thumbnailUrl,
-                uploaderName = targetVideo.uploaderName,
-                streamCount = context.videos.size.toLong()
-            )
-            historyRepository.saveWatchedPlaylist(playlistItem)
         }
     }
 }
