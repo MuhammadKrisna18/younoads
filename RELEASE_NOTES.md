@@ -1,3 +1,25 @@
+### YounoAds v4.23 - Catatan Rilis & Pembaruan
+
+Pembaruan besar untuk tampilan ala YouTube asli, sortir video channel langsung dari server, floating miniplayer interaktif, pengelola antrean aktif, dan optimasi performa R8:
+
+1. Tampilan Beranda, Tema Default, & Channel Ala YouTube Asli
+- HomeScreen Edge-to-Edge: Thumbnail video dan playlist kini tampil penuh dari tepi ke tepi layar, lengkap dengan tombol Bookmark/Save cepat di sebelah menu titik tiga.
+- Tema Default YouTube Dark Mode: Palet latar belakang utama `#0F0F0F`, permukaan `#212121`/`#272727`, serta chip kategori aktif berwarna putih bersih dengan teks gelap.
+- Halaman Channel Modern: Header profil rata kiri dengan lencana verifikasi, tab garis bawah (`Videos` / `Playlists`), dan daftar video horizontal ringkas.
+- Server-Side Channel Sort (`Latest` / `Popular` / `Oldest`): Mengurutkan video channel langsung melalui YouTube InnerTube API beserta pagination infinite scroll untuk memuat seluruh video pada urutan pilihan.
+
+2. Floating Miniplayer, Transisi YouTube, & Pengelola Antrean Aktif
+- Floating Miniplayer Geser Atas-Bawah: Video yang di-minimize kini mengambang di pojok kanan bawah, dapat digeser vertikal untuk mengatur posisi, digeser ke samping untuk menutup, atau diketuk untuk kembali penuh.
+- Transisi Navigasi Seragam: Animasi buka halaman geser kanan-kiri, buka pemutar naik dari bawah, dan tutup pemutar menyusut ke pojok kanan bawah.
+- Pengelola Antrean Aktif: Panel antrean di layar pemutar kini mendukung pengurutan naik/turun per item, penghapusan per item, dan tombol kosongkan seluruh antrean.
+
+3. Splash Screen & Optimasi Performa
+- Splash Screen Minimalis & Cepat (1 Detik): Menghilangkan kilatan layar putih (*white flash*) dengan `windowBackground` `#0F0F0F` dan memangkas jeda splash menjadi 1000ms.
+- R8 Code & Resource Shrinking: Mengaktifkan `isMinifyEnabled = true` dan `isShrinkResources = true` pada build release untuk memperkecil ukuran APK dan mempercepat startup.
+- Coil Image Cache Terukur: Membatasi memori cache gambar 20% RAM dan disk cache 100 MB untuk kelancaran scroll jangka panjang.
+
+---
+
 ### YounoAds v4.22 - Catatan Rilis & Pembaruan
 
 Pembaruan keandalan error handling, pemantauan koneksi real-time, dan pemulihan otomatis saat kembali online:
