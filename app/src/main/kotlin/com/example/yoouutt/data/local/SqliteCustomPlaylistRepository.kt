@@ -7,10 +7,13 @@ import com.example.yoouutt.data.model.CustomPlaylist
 import com.example.yoouutt.data.model.CustomPlaylistItem
 import com.example.yoouutt.data.repository.CustomPlaylistRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -22,9 +25,12 @@ class SqliteCustomPlaylistRepository(
 
     private val playlistsFlow = MutableStateFlow<List<CustomPlaylist>>(emptyList())
     private val itemsFlows = ConcurrentHashMap<Long, MutableStateFlow<List<CustomPlaylistItem>>>()
+    private val initScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     init {
-        loadPlaylistsIntoFlow()
+        initScope.launch {
+            loadPlaylistsIntoFlow()
+        }
     }
 
     override fun getCustomPlaylists(): Flow<List<CustomPlaylist>> = playlistsFlow.asStateFlow()

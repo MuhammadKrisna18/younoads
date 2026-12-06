@@ -8,10 +8,13 @@ import com.example.yoouutt.data.model.DownloadStatus
 import com.example.yoouutt.data.model.DownloadedVideo
 import com.example.yoouutt.data.repository.DownloadRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SqliteDownloadRepository(
@@ -21,9 +24,12 @@ class SqliteDownloadRepository(
 ) : DownloadRepository {
 
     private val downloadsFlow = MutableStateFlow<List<DownloadedVideo>>(emptyList())
+    private val initScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     init {
-        loadDownloadsIntoFlow()
+        initScope.launch {
+            loadDownloadsIntoFlow()
+        }
     }
 
     override fun getDownloads(): Flow<List<DownloadedVideo>> = downloadsFlow.asStateFlow()

@@ -6,10 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import com.example.yoouutt.data.model.SavedVideo
 import com.example.yoouutt.data.repository.SavedVideoRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SqliteSavedVideoRepository(
@@ -19,9 +22,12 @@ class SqliteSavedVideoRepository(
 ) : SavedVideoRepository {
 
     private val savedFlow = MutableStateFlow<List<SavedVideo>>(emptyList())
+    private val initScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     init {
-        loadSavedVideosIntoFlow()
+        initScope.launch {
+            loadSavedVideosIntoFlow()
+        }
     }
 
     override fun getSavedVideos(): Flow<List<SavedVideo>> = savedFlow.asStateFlow()

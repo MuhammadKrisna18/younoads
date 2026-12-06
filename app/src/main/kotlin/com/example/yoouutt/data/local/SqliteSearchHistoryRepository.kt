@@ -6,10 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.example.yoouutt.data.repository.SearchHistoryRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SqliteSearchHistoryRepository(
@@ -18,9 +21,12 @@ class SqliteSearchHistoryRepository(
 ) : SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION), SearchHistoryRepository {
 
     private val historyFlow = MutableStateFlow<List<String>>(emptyList())
+    private val initScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     init {
-        loadHistoryIntoFlow()
+        initScope.launch {
+            loadHistoryIntoFlow()
+        }
     }
 
     override fun onCreate(db: SQLiteDatabase) {

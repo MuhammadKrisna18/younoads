@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import com.example.yoouutt.ui.player.updatePipParams
 import com.example.yoouutt.ui.splash.SplashScreen
 import com.example.yoouutt.ui.theme.ThemeManager
 import com.example.yoouutt.ui.theme.YoouuttTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 val LocalInPipMode = staticCompositionLocalOf { false }
@@ -64,7 +66,6 @@ class MainActivity : ComponentActivity() {
         }
 
         registerPipReceiver()
-        observePlaybackStateForPip()
 
         setContent {
             val currentTheme by ThemeManager.currentTheme.collectAsState()
@@ -85,13 +86,26 @@ class MainActivity : ComponentActivity() {
             ) {
                 YoouuttTheme(appTheme = currentTheme) {
                     var isSplashVisible by rememberSaveable { mutableStateOf(!hasShownSplash) }
+                    var isNavigationReady by remember { mutableStateOf(hasShownSplash) }
+
+                    LaunchedEffect(Unit) {
+                        if (!isNavigationReady) {
+                            delay(240L)
+                            isNavigationReady = true
+                            observePlaybackStateForPip()
+                        } else {
+                            observePlaybackStateForPip()
+                        }
+                    }
 
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            MainNavigation()
+                            if (isNavigationReady) {
+                                MainNavigation()
+                            }
 
                             AnimatedVisibility(
                                 visible = isSplashVisible,

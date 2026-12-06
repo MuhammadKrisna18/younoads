@@ -8,10 +8,13 @@ import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.WatchHistoryItem
 import com.example.yoouutt.data.repository.WatchHistoryRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SqliteWatchHistoryRepository(
@@ -22,10 +25,13 @@ class SqliteWatchHistoryRepository(
 
     private val historyFlow = MutableStateFlow<List<WatchHistoryItem>>(emptyList())
     private val playlistFlow = MutableStateFlow<List<PlaylistItem>>(emptyList())
+    private val initScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     init {
-        loadHistoryIntoFlow()
-        loadPlaylistsIntoFlow()
+        initScope.launch {
+            loadHistoryIntoFlow()
+            loadPlaylistsIntoFlow()
+        }
     }
 
     override fun getHistory(): Flow<List<WatchHistoryItem>> = historyFlow.asStateFlow()
