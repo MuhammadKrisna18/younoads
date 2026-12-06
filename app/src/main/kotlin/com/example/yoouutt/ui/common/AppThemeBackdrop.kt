@@ -8,8 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.yoouutt.ui.theme.LocalYoouuttTheme
@@ -34,8 +35,9 @@ fun AppThemeBackdrop(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                alpha = theme.hologramAlpha,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = theme.hologramAlpha }
             )
 
             val topAlpha = if (theme.isLight) 0.85f else 0.72f
@@ -46,8 +48,8 @@ fun AppThemeBackdrop(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
+                    .drawWithCache {
+                        val gradient = Brush.verticalGradient(
                             colors = listOf(
                                 backgroundColor.copy(alpha = topAlpha),
                                 backgroundColor.copy(alpha = midUpperAlpha),
@@ -55,21 +57,10 @@ fun AppThemeBackdrop(
                                 backgroundColor.copy(alpha = bottomAlpha)
                             )
                         )
-                    )
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                backgroundColor.copy(alpha = 0.25f)
-                            ),
-                            radius = 1600f
-                        )
-                    )
+                        onDrawBehind {
+                            drawRect(gradient)
+                        }
+                    }
             )
         }
 

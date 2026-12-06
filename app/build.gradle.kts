@@ -103,4 +103,5 @@ dependencies {
   implementation(libs.newpipe.extractor)
   implementation(libs.okhttp)
   implementation(libs.coil.compose)
+  implementation(libs.androidx.profileinstaller)
 }

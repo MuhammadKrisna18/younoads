@@ -76,14 +76,6 @@ fun VideoPlayerSection(
     val view = LocalView.current
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
-    val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
-    val isBuffering by viewModel.isBuffering.collectAsStateWithLifecycle()
-    val currentPositionMs by viewModel.currentPositionMs.collectAsStateWithLifecycle()
-    val bufferedPositionMs by viewModel.bufferedPositionMs.collectAsStateWithLifecycle()
-    val durationMs by viewModel.durationMs.collectAsStateWithLifecycle()
-    val isScrubbing by viewModel.isScrubbing.collectAsStateWithLifecycle()
-    val scrubPositionMs by viewModel.scrubPositionMs.collectAsStateWithLifecycle()
-    val controlsVisible by viewModel.controlsVisible.collectAsStateWithLifecycle()
     val seekFeedback by viewModel.seekFeedback.collectAsStateWithLifecycle()
     val isFastForwarding by viewModel.isFastForwarding.collectAsStateWithLifecycle()
     val currentPlayback by viewModel.currentPlayback.collectAsStateWithLifecycle()
@@ -189,29 +181,20 @@ fun VideoPlayerSection(
                     }
             )
 
-            PlayerControlsOverlay(
-                visible = controlsVisible,
-                isPlaying = isPlaying,
-                isBuffering = isBuffering,
+            PlayerProgressAndControlsLayer(
+                viewModel = viewModel,
                 isFullscreen = isFullscreen,
-                currentPositionMs = if (isScrubbing) scrubPositionMs else currentPositionMs,
-                bufferedPositionMs = bufferedPositionMs,
-                durationMs = durationMs,
-                currentResolutionText = resolutionLabel,
-                onBackClick = {
-                    if (isFullscreen) onToggleFullscreen() else onBack()
-                },
-                onPlayPauseClick = viewModel::togglePlayPause,
-                onToggleFullscreen = onToggleFullscreen,
-                onResolutionClick = viewModel::showResolutionDialog,
-                onScrubbing = viewModel::onScrubbing,
-                onSeek = viewModel::seekTo,
+                isInPipMode = isInPipMode,
+                resolutionLabel = resolutionLabel,
                 hasPlaylist = hasPlaylist,
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
                 onPreviousClick = onPreviousClick,
                 onNextClick = onNextClick,
-                chapters = chapters
+                onBack = onBack,
+                onToggleFullscreen = onToggleFullscreen,
+                chapters = chapters,
+                modifier = Modifier.matchParentSize()
             )
 
             AnimatedVisibility(
@@ -258,16 +241,69 @@ fun VideoPlayerSection(
                     )
                 )
             }
+        }
+    }
+}
 
-            if (!controlsVisible && !isInPipMode) {
-                MinimalBottomProgressBar(
-                    currentPositionMs = currentPositionMs,
-                    bufferedPositionMs = bufferedPositionMs,
-                    durationMs = durationMs,
-                    chapters = chapters,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
+@Composable
+private fun PlayerProgressAndControlsLayer(
+    viewModel: PlayerViewModel,
+    isFullscreen: Boolean,
+    isInPipMode: Boolean,
+    resolutionLabel: String,
+    hasPlaylist: Boolean,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    onPreviousClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onBack: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    chapters: List<com.example.yoouutt.data.model.VideoChapter>,
+    modifier: Modifier = Modifier
+) {
+    val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
+    val isBuffering by viewModel.isBuffering.collectAsStateWithLifecycle()
+    val currentPositionMs by viewModel.currentPositionMs.collectAsStateWithLifecycle()
+    val bufferedPositionMs by viewModel.bufferedPositionMs.collectAsStateWithLifecycle()
+    val durationMs by viewModel.durationMs.collectAsStateWithLifecycle()
+    val isScrubbing by viewModel.isScrubbing.collectAsStateWithLifecycle()
+    val scrubPositionMs by viewModel.scrubPositionMs.collectAsStateWithLifecycle()
+    val controlsVisible by viewModel.controlsVisible.collectAsStateWithLifecycle()
+
+    Box(modifier = modifier) {
+        PlayerControlsOverlay(
+            visible = controlsVisible,
+            isPlaying = isPlaying,
+            isBuffering = isBuffering,
+            isFullscreen = isFullscreen,
+            currentPositionMs = if (isScrubbing) scrubPositionMs else currentPositionMs,
+            bufferedPositionMs = bufferedPositionMs,
+            durationMs = durationMs,
+            currentResolutionText = resolutionLabel,
+            onBackClick = {
+                if (isFullscreen) onToggleFullscreen() else onBack()
+            },
+            onPlayPauseClick = viewModel::togglePlayPause,
+            onToggleFullscreen = onToggleFullscreen,
+            onResolutionClick = viewModel::showResolutionDialog,
+            onScrubbing = viewModel::onScrubbing,
+            onSeek = viewModel::seekTo,
+            hasPlaylist = hasPlaylist,
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            onPreviousClick = onPreviousClick,
+            onNextClick = onNextClick,
+            chapters = chapters
+        )
+
+        if (!controlsVisible && !isInPipMode) {
+            MinimalBottomProgressBar(
+                currentPositionMs = currentPositionMs,
+                bufferedPositionMs = bufferedPositionMs,
+                durationMs = durationMs,
+                chapters = chapters,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }

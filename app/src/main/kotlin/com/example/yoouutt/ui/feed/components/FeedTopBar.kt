@@ -67,7 +67,7 @@ fun FeedTopBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.88f))
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
         AnimatedContent(
