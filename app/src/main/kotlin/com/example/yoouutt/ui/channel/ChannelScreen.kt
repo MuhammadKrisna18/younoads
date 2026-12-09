@@ -110,6 +110,8 @@ fun ChannelScreen(
                         isPlaylistsLoading = state.isPlaylistsLoading,
                         isLoadingMore = state.isLoadingMore,
                         isSortingVideos = state.isSortingVideos,
+                        isFollowing = state.isFollowing,
+                        onToggleFollow = viewModel::toggleFollow,
                         onTabChange = viewModel::onTabSelected,
                         onSortChange = viewModel::onSortSelected,
                         onLoadMore = viewModel::loadMore,

@@ -78,6 +78,7 @@ fun PlayerScreen(
     val isDescriptionExpanded by viewModel.isDescriptionExpanded.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val isDownloaded by viewModel.isDownloaded.collectAsStateWithLifecycle()
+    val isFollowingChannel by viewModel.isFollowingChannel.collectAsStateWithLifecycle()
     val isDownloadDialogVisible by viewModel.isDownloadDialogVisible.collectAsStateWithLifecycle()
     val downloadProgressMap by viewModel.downloadProgressMap.collectAsStateWithLifecycle()
     val isAutoplayEnabled by viewModel.isAutoplayEnabled.collectAsStateWithLifecycle()
@@ -256,10 +257,12 @@ fun PlayerScreen(
                     playlistContext = playlistContext,
                     isSaved = isSaved,
                     isDownloaded = isDownloaded,
+                    isFollowingChannel = isFollowingChannel,
                     downloadProgress = currentDownloadProgress,
                     isDescriptionExpanded = isDescriptionExpanded,
                     onShareClick = { isShareSheetVisible = true },
                     onToggleSave = viewModel::toggleSave,
+                    onToggleFollowChannel = viewModel::toggleFollowChannel,
                     onAddToPlaylistClick = viewModel::showAddToPlaylistSheet,
                     onDownloadClick = viewModel::showDownloadDialog,
                     onSettingsClick = viewModel::showSettingsSheet,

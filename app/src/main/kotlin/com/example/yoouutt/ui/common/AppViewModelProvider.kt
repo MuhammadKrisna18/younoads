@@ -23,10 +23,14 @@ object AppViewModelProvider {
                     FeedViewModel(
                         container.videoRepository,
                         container.historyRepository,
-                        container.searchHistoryRepository
+                        container.searchHistoryRepository,
+                        container.followedChannelRepository
                     ) as T
                 modelClass.isAssignableFrom(ChannelViewModel::class.java) ->
-                    ChannelViewModel(container.videoRepository) as T
+                    ChannelViewModel(
+                        container.videoRepository,
+                        container.followedChannelRepository
+                    ) as T
                 modelClass.isAssignableFrom(HistoryViewModel::class.java) ->
                     HistoryViewModel(container.historyRepository) as T
                 modelClass.isAssignableFrom(PlayerViewModel::class.java) ->
@@ -36,7 +40,8 @@ object AppViewModelProvider {
                         container.videoRepository,
                         container.savedVideoRepository,
                         container.customPlaylistRepository,
-                        container.downloadManager
+                        container.downloadManager,
+                        container.followedChannelRepository
                     ) as T
                 modelClass.isAssignableFrom(PlaylistViewModel::class.java) ->
                     PlaylistViewModel(container.videoRepository) as T

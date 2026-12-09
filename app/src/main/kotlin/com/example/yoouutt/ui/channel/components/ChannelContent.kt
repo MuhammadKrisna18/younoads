@@ -31,6 +31,8 @@ fun ChannelContent(
     isPlaylistsLoading: Boolean,
     isLoadingMore: Boolean,
     isSortingVideos: Boolean = false,
+    isFollowing: Boolean = false,
+    onToggleFollow: (() -> Unit)? = null,
     onTabChange: (ChannelTab) -> Unit,
     onSortChange: (ChannelSortOption) -> Unit,
     onLoadMore: () -> Unit,
@@ -60,7 +62,11 @@ fun ChannelContent(
         contentPadding = PaddingValues(bottom = 130.dp)
     ) {
         item(key = "header_section") {
-            ChannelHeaderSection(channel = channel)
+            ChannelHeaderSection(
+                channel = channel,
+                isFollowing = isFollowing,
+                onToggleFollow = onToggleFollow
+            )
         }
 
         item(key = "nav_section") {

@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.yoouutt.R
 import com.example.yoouutt.data.model.ChannelData
+import com.example.yoouutt.data.model.FollowedChannel
 import com.example.yoouutt.data.model.PlaylistItem
 import com.example.yoouutt.data.model.VideoItem
+import com.example.yoouutt.data.repository.FollowedChannelRepository
 import com.example.yoouutt.data.repository.VideoRepository
 import com.example.yoouutt.util.ErrorMessageMapper
 import kotlinx.coroutines.Job
@@ -26,13 +28,15 @@ sealed interface ChannelUiState {
         val searchQuery: String = "",
         val currentTab: ChannelTab = ChannelTab.VIDEOS,
         val playlists: List<PlaylistItem> = emptyList(),
-        val isPlaylistsLoading: Boolean = false
+        val isPlaylistsLoading: Boolean = false,
+        val isFollowing: Boolean = false
     ) : ChannelUiState
     data class Error(val message: String) : ChannelUiState
 }
 
 class ChannelViewModel(
-    private val videoRepository: VideoRepository
+    private val videoRepository: VideoRepository,
+    private val followedChannelRepository: FollowedChannelRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ChannelUiState>(ChannelUiState.Loading)
@@ -51,6 +55,24 @@ class ChannelViewModel(
     private var isSortingVideos = false
     private var isServerSorted = false
     private var sortJob: Job? = null
+    private var isFollowingChannel = false
+
+    init {
+        viewModelScope.launch {
+            followedChannelRepository.getFollowedChannels().collect { list ->
+                val targetUrl = currentChannel?.url?.takeIf { it.isNotBlank() } ?: currentChannelUrl
+                if (targetUrl.isNotBlank()) {
+                    val followed = list.any { it.channelUrl == targetUrl }
+                    if (followed != isFollowingChannel) {
+                        isFollowingChannel = followed
+                        if (currentChannel != null) {
+                            applySortAndFilter()
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     fun loadChannel(channelUrl: String) {
         sortJob?.cancel()
@@ -70,6 +92,8 @@ class ChannelViewModel(
                 .onSuccess { data ->
                     currentChannel = data
                     allLoadedVideos.addAll(data.videos)
+                    val targetUrl = data.url.ifBlank { channelUrl }
+                    isFollowingChannel = followedChannelRepository.isFollowing(targetUrl)
                     applySortAndFilter()
                 }
                 .onFailure { error ->
@@ -173,6 +197,28 @@ class ChannelViewModel(
         applySortAndFilter()
     }
 
+    fun toggleFollow() {
+        val channel = currentChannel ?: return
+        val targetUrl = channel.url.ifBlank { currentChannelUrl }
+        if (targetUrl.isBlank()) return
+        viewModelScope.launch {
+            if (isFollowingChannel) {
+                followedChannelRepository.unfollowChannel(targetUrl)
+                isFollowingChannel = false
+            } else {
+                followedChannelRepository.followChannel(
+                    FollowedChannel(
+                        channelUrl = targetUrl,
+                        channelName = channel.name,
+                        avatarUrl = channel.avatarUrl
+                    )
+                )
+                isFollowingChannel = true
+            }
+            applySortAndFilter()
+        }
+    }
+
     private fun updateLoadingMoreState(loading: Boolean) {
         val current = _uiState.value
         if (current is ChannelUiState.Success) {
@@ -229,7 +275,8 @@ class ChannelViewModel(
             searchQuery = currentSearchQuery,
             currentTab = activeTab,
             playlists = filteredPlaylists,
-            isPlaylistsLoading = isPlaylistsLoading
+            isPlaylistsLoading = isPlaylistsLoading,
+            isFollowing = isFollowingChannel
         )
     }
 }

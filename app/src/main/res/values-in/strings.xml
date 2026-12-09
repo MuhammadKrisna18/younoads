@@ -373,4 +373,14 @@
     <string name="network_status_offline">Tidak ada koneksi internet</string>
     <string name="network_status_online">Kembali terhubung ke internet</string>
     <string name="error_open_downloads">Buka Unduhan Offline</string>
+    <string name="category_following">Mengikuti</string>
+    <string name="channel_follow">Ikuti</string>
+    <string name="channel_following">Mengikuti</string>
+    <string name="feed_following_empty_title">Belum ada channel yang diikuti</string>
+    <string name="feed_following_empty_desc">Ketuk Ikuti pada video atau halaman channel favorit Anda untuk melihat unggahan terbarunya di sini.</string>
+    <string name="feed_open_channel">Buka %s</string>
+    <string name="options_follow_channel">Ikuti channel</string>
+    <string name="options_following_channel">Mengikuti channel</string>
+    <string name="options_followed_toast">Mengikuti %s</string>
+    <string name="options_unfollowed_toast">Berhenti mengikuti %s</string>
 </resources>

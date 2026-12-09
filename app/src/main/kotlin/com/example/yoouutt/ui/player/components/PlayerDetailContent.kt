@@ -36,10 +36,12 @@ fun PlayerDetailContent(
     playlistContext: PlaylistContext? = null,
     isSaved: Boolean,
     isDownloaded: Boolean = false,
+    isFollowingChannel: Boolean = false,
     downloadProgress: Int? = null,
     isDescriptionExpanded: Boolean,
     onShareClick: () -> Unit,
     onToggleSave: () -> Unit,
+    onToggleFollowChannel: (() -> Unit)? = null,
     onAddToPlaylistClick: () -> Unit = {},
     onDownloadClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -111,7 +113,9 @@ fun PlayerDetailContent(
                     onChannelClick = {
                         val targetUrl = streamData?.uploaderUrl?.takeIf { it.isNotBlank() } ?: currentUploader
                         onChannelClick?.invoke(targetUrl, currentUploader)
-                    }
+                    },
+                    isFollowing = isFollowingChannel,
+                    onToggleFollow = onToggleFollowChannel
                 )
             }
 

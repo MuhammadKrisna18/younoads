@@ -102,6 +102,16 @@ class WatchHistoryDbHelper(context: Context) : SQLiteOpenHelper(
             )
             """.trimIndent()
         )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS $TABLE_FOLLOWED_CHANNELS (
+                $COL_FC_URL TEXT PRIMARY KEY,
+                $COL_FC_NAME TEXT NOT NULL,
+                $COL_FC_AVATAR TEXT NOT NULL DEFAULT '',
+                $COL_FC_FOLLOWED_AT INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -183,11 +193,23 @@ class WatchHistoryDbHelper(context: Context) : SQLiteOpenHelper(
                 """.trimIndent()
             )
         }
+        if (oldVersion < 5) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS $TABLE_FOLLOWED_CHANNELS (
+                    $COL_FC_URL TEXT PRIMARY KEY,
+                    $COL_FC_NAME TEXT NOT NULL,
+                    $COL_FC_AVATAR TEXT NOT NULL DEFAULT '',
+                    $COL_FC_FOLLOWED_AT INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "younoads_history.db"
-        const val DATABASE_VERSION = 4
+        const val DATABASE_VERSION = 5
         const val TABLE_NAME = "watch_history"
         const val COL_VIDEO_ID = "video_id"
         const val COL_VIDEO_URL = "video_url"
@@ -248,5 +270,11 @@ class WatchHistoryDbHelper(context: Context) : SQLiteOpenHelper(
         const val COL_DL_STATUS = "download_status"
         const val COL_DL_PROGRESS = "download_progress"
         const val COL_DL_DOWNLOADED_AT = "downloaded_at"
+
+        const val TABLE_FOLLOWED_CHANNELS = "followed_channels"
+        const val COL_FC_URL = "channel_url"
+        const val COL_FC_NAME = "channel_name"
+        const val COL_FC_AVATAR = "avatar_url"
+        const val COL_FC_FOLLOWED_AT = "followed_at"
     }
 }

@@ -5,11 +5,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.yoouutt.data.download.VideoDownloadManager
 import com.example.yoouutt.data.local.SqliteCustomPlaylistRepository
 import com.example.yoouutt.data.local.SqliteDownloadRepository
+import com.example.yoouutt.data.local.SqliteFollowedChannelRepository
 import com.example.yoouutt.data.local.SqliteSavedVideoRepository
 import com.example.yoouutt.data.local.SqliteSearchHistoryRepository
 import com.example.yoouutt.data.local.SqliteWatchHistoryRepository
 import com.example.yoouutt.data.repository.CustomPlaylistRepository
 import com.example.yoouutt.data.repository.DownloadRepository
+import com.example.yoouutt.data.repository.FollowedChannelRepository
 import com.example.yoouutt.data.repository.NewPipeVideoRepository
 import com.example.yoouutt.data.repository.SavedVideoRepository
 import com.example.yoouutt.data.repository.SearchHistoryRepository
@@ -26,6 +28,7 @@ interface AppContainer {
     val playbackManager: PlaybackManager
     val downloadRepository: DownloadRepository
     val downloadManager: VideoDownloadManager
+    val followedChannelRepository: FollowedChannelRepository
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {
@@ -63,6 +66,10 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val downloadManager: VideoDownloadManager by lazy {
         VideoDownloadManager(context, downloadRepository)
+    }
+
+    override val followedChannelRepository: FollowedChannelRepository by lazy {
+        SqliteFollowedChannelRepository(context)
     }
 }
 

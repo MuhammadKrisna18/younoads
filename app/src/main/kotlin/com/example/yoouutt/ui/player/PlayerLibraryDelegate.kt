@@ -5,8 +5,10 @@ import com.example.yoouutt.data.model.CustomPlaylist
 import com.example.yoouutt.data.model.CustomPlaylistItem
 import com.example.yoouutt.data.model.DownloadRequest
 import com.example.yoouutt.data.model.DownloadStatus
+import com.example.yoouutt.data.model.FollowedChannel
 import com.example.yoouutt.data.model.SavedVideo
 import com.example.yoouutt.data.repository.CustomPlaylistRepository
+import com.example.yoouutt.data.repository.FollowedChannelRepository
 import com.example.yoouutt.data.repository.SavedVideoRepository
 import com.example.yoouutt.playback.ActivePlayback
 import com.example.yoouutt.playback.PlaybackManager
@@ -24,6 +26,7 @@ internal class PlayerLibraryDelegate(
     private val savedVideoRepository: SavedVideoRepository,
     private val customPlaylistRepository: CustomPlaylistRepository,
     private val downloadManager: VideoDownloadManager,
+    private val followedChannelRepository: FollowedChannelRepository,
     private val scope: CoroutineScope
 ) {
     val customPlaylists: StateFlow<List<CustomPlaylist>> = customPlaylistRepository
@@ -44,6 +47,9 @@ internal class PlayerLibraryDelegate(
 
     private val _isDownloaded = MutableStateFlow(false)
     val isDownloaded: StateFlow<Boolean> = _isDownloaded.asStateFlow()
+
+    private val _isFollowingChannel = MutableStateFlow(false)
+    val isFollowingChannel: StateFlow<Boolean> = _isFollowingChannel.asStateFlow()
 
     private val _isDownloadDialogVisible = MutableStateFlow(false)
     val isDownloadDialogVisible: StateFlow<Boolean> = _isDownloadDialogVisible.asStateFlow()
@@ -71,11 +77,20 @@ internal class PlayerLibraryDelegate(
         if (playback == null) {
             _isSaved.value = false
             _isDownloaded.value = false
+            _isFollowingChannel.value = false
             return
         }
         val videoKey = playback.videoId.ifBlank { playback.videoUrl }
         scope.launch {
             _isSaved.value = savedVideoRepository.isSaved(videoKey)
+        }
+        val channelUrl = playback.streamData?.uploaderUrl?.takeIf { it.isNotBlank() } ?: playback.uploaderName
+        if (channelUrl.isBlank()) {
+            _isFollowingChannel.value = false
+        } else {
+            scope.launch {
+                _isFollowingChannel.value = followedChannelRepository.isFollowing(channelUrl)
+            }
         }
         if (playback.videoId.isBlank()) {
             _isDownloaded.value = false
@@ -139,6 +154,29 @@ internal class PlayerLibraryDelegate(
                 )
                 savedVideoRepository.saveVideo(video)
                 _isSaved.value = true
+            }
+        }
+    }
+
+    fun toggleFollowChannel() {
+        val playback = playbackManager.currentPlayback.value ?: return
+        val channelUrl = playback.streamData?.uploaderUrl?.takeIf { it.isNotBlank() } ?: playback.uploaderName
+        if (channelUrl.isBlank()) return
+        val channelName = playback.uploaderName.ifBlank { channelUrl }
+        val avatarUrl = playback.streamData?.uploaderAvatarUrl.orEmpty()
+        scope.launch {
+            if (_isFollowingChannel.value) {
+                followedChannelRepository.unfollowChannel(channelUrl)
+                _isFollowingChannel.value = false
+            } else {
+                followedChannelRepository.followChannel(
+                    FollowedChannel(
+                        channelUrl = channelUrl,
+                        channelName = channelName,
+                        avatarUrl = avatarUrl
+                    )
+                )
+                _isFollowingChannel.value = true
             }
         }
     }

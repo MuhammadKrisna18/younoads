@@ -52,6 +52,7 @@ fun FeedFilterRow(
 
             val displayCategory = when (category.lowercase()) {
                 "semua", "all" -> stringResource(R.string.category_all)
+                "mengikuti", "following" -> stringResource(R.string.category_following)
                 "trending" -> stringResource(R.string.category_trending)
                 "musik", "music" -> stringResource(R.string.category_music)
                 "gaming" -> stringResource(R.string.category_gaming)

@@ -10,6 +10,7 @@ import com.example.yoouutt.data.model.PlaylistContext
 import com.example.yoouutt.data.model.VideoItem
 import com.example.yoouutt.data.model.VideoResolutionOption
 import com.example.yoouutt.data.repository.CustomPlaylistRepository
+import com.example.yoouutt.data.repository.FollowedChannelRepository
 import com.example.yoouutt.data.repository.SavedVideoRepository
 import com.example.yoouutt.data.repository.VideoRepository
 import com.example.yoouutt.data.repository.WatchHistoryRepository
@@ -33,7 +34,8 @@ class PlayerViewModel(
     private val videoRepository: VideoRepository,
     private val savedVideoRepository: SavedVideoRepository,
     private val customPlaylistRepository: CustomPlaylistRepository,
-    private val downloadManager: VideoDownloadManager
+    private val downloadManager: VideoDownloadManager,
+    private val followedChannelRepository: FollowedChannelRepository
 ) : ViewModel() {
 
     val currentPlayback: StateFlow<ActivePlayback?> = playbackManager.currentPlayback
@@ -61,6 +63,7 @@ class PlayerViewModel(
         savedVideoRepository = savedVideoRepository,
         customPlaylistRepository = customPlaylistRepository,
         downloadManager = downloadManager,
+        followedChannelRepository = followedChannelRepository,
         scope = viewModelScope
     )
 
@@ -123,6 +126,7 @@ class PlayerViewModel(
 
     val isSaved: StateFlow<Boolean> = libraryDelegate.isSaved
     val isDownloaded: StateFlow<Boolean> = libraryDelegate.isDownloaded
+    val isFollowingChannel: StateFlow<Boolean> = libraryDelegate.isFollowingChannel
     val isDownloadDialogVisible: StateFlow<Boolean> = libraryDelegate.isDownloadDialogVisible
     val downloadProgressMap: StateFlow<Map<String, Int>> = libraryDelegate.downloadProgressMap
 
@@ -420,6 +424,8 @@ class PlayerViewModel(
     }
 
     fun toggleSave() = libraryDelegate.toggleSave()
+
+    fun toggleFollowChannel() = libraryDelegate.toggleFollowChannel()
 
     fun showAddToPlaylistSheet() = libraryDelegate.showAddToPlaylistSheet()
 

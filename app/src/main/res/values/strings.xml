@@ -373,4 +373,14 @@
     <string name="network_status_offline">No internet connection</string>
     <string name="network_status_online">Back online</string>
     <string name="error_open_downloads">Open Offline Downloads</string>
+    <string name="category_following">Following</string>
+    <string name="channel_follow">Follow</string>
+    <string name="channel_following">Following</string>
+    <string name="feed_following_empty_title">No followed channels yet</string>
+    <string name="feed_following_empty_desc">Tap Follow on a video or channel page to see their latest uploads here.</string>
+    <string name="feed_open_channel">Open %s</string>
+    <string name="options_follow_channel">Follow channel</string>
+    <string name="options_following_channel">Following channel</string>
+    <string name="options_followed_toast">Following %s</string>
+    <string name="options_unfollowed_toast">Unfollowed %s</string>
 </resources>

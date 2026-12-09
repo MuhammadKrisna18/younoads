@@ -20,9 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +58,7 @@ import coil.compose.AsyncImage
 import com.example.yoouutt.R
 import com.example.yoouutt.data.model.CustomPlaylistItem
 import com.example.yoouutt.data.model.DownloadRequest
+import com.example.yoouutt.data.model.FollowedChannel
 import com.example.yoouutt.data.model.SavedVideo
 import com.example.yoouutt.data.model.StreamData
 import com.example.yoouutt.data.model.VideoItem
@@ -94,11 +97,21 @@ fun VideoOptionsBottomSheet(
     val playbackManager = container.playbackManager
     val videoRepository = container.videoRepository
     val downloadManager = container.downloadManager
+    val followedChannelRepository = container.followedChannelRepository
 
     var isSaved by remember { mutableStateOf(false) }
-    LaunchedEffect(video.id) {
+    var isFollowingChannel by remember { mutableStateOf(false) }
+    val targetChannelUrl = remember(video.uploaderUrl, video.uploaderName) {
+        video.uploaderUrl.ifBlank { video.uploaderName }
+    }
+    LaunchedEffect(video.id, targetChannelUrl) {
         val targetId = video.id.ifBlank { PlayerUtils.extractVideoId(video.url) }
         isSaved = savedVideoRepository.isSaved(targetId)
+        isFollowingChannel = if (targetChannelUrl.isNotBlank()) {
+            followedChannelRepository.isFollowing(targetChannelUrl)
+        } else {
+            false
+        }
     }
 
     var activeSubSheet by remember { mutableStateOf<VideoOptionsSubSheet?>(null) }
@@ -277,6 +290,49 @@ fun VideoOptionsBottomSheet(
                         activeSubSheet = VideoOptionsSubSheet.SHARE
                     }
                 )
+
+                if (video.uploaderName.isNotBlank()) {
+                    OptionRowItem(
+                        icon = if (isFollowingChannel) Icons.Filled.Check else Icons.Outlined.PersonAdd,
+                        title = if (isFollowingChannel) {
+                            stringResource(R.string.options_following_channel)
+                        } else {
+                            stringResource(R.string.options_follow_channel)
+                        },
+                        subtitle = video.uploaderName,
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            scope.launch {
+                                if (targetChannelUrl.isNotBlank()) {
+                                    if (isFollowingChannel) {
+                                        followedChannelRepository.unfollowChannel(targetChannelUrl)
+                                        isFollowingChannel = false
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.options_unfollowed_toast, video.uploaderName),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        followedChannelRepository.followChannel(
+                                            FollowedChannel(
+                                                channelUrl = targetChannelUrl,
+                                                channelName = video.uploaderName,
+                                                avatarUrl = video.uploaderAvatarUrl
+                                            )
+                                        )
+                                        isFollowingChannel = true
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.options_followed_toast, video.uploaderName),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                                onDismiss()
+                            }
+                        }
+                    )
+                }
 
                 if (video.uploaderName.isNotBlank() && onChannelClick != null) {
                     val targetChannelUrl = video.uploaderUrl.ifBlank { video.uploaderName }

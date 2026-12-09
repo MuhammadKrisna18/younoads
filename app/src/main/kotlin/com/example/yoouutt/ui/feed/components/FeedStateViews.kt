@@ -43,26 +43,29 @@ fun FeedSkeletonList(
 
 @Composable
 fun FeedEmptyState(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFollowingTab: Boolean = false
 ) {
+    val titleRes = if (isFollowingTab) R.string.feed_following_empty_title else R.string.search_empty_mascot_title
+    val descRes = if (isFollowingTab) R.string.feed_following_empty_desc else R.string.search_empty_mascot_desc
     Column(
         modifier = modifier.padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         ThemeAdaptiveEmptyIllustration(
             fallbackIcon = Icons.Default.Search,
-            contentDescription = stringResource(R.string.search_empty_mascot_title)
+            contentDescription = stringResource(titleRes)
         )
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = stringResource(R.string.search_empty_mascot_title),
+            text = stringResource(titleRes),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = stringResource(R.string.search_empty_mascot_desc),
+            text = stringResource(descRes),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

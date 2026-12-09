@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +43,7 @@ import com.example.yoouutt.ui.feed.components.FeedErrorState
 import com.example.yoouutt.ui.feed.components.FeedSearchSuggestions
 import com.example.yoouutt.ui.feed.components.FeedSkeletonList
 import com.example.yoouutt.ui.feed.components.FeedTopBar
+import com.example.yoouutt.ui.feed.components.FollowedChannelsBar
 import com.example.yoouutt.ui.common.AutoRefreshOnReconnectEffect
 import com.example.yoouutt.update.AppUpdateManager
 import com.example.yoouutt.update.UpdateInfo
@@ -63,6 +65,8 @@ fun FeedScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val followedChannels by viewModel.followedChannels.collectAsStateWithLifecycle()
+    val selectedFollowedChannelUrl by viewModel.selectedFollowedChannelUrl.collectAsStateWithLifecycle()
 
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
@@ -80,6 +84,7 @@ fun FeedScreen(
     fun refreshCurrentFeed() {
         when (selectedCategory) {
             "Semua" -> viewModel.loadHomeFeed()
+            FeedViewModel.CATEGORY_FOLLOWING -> viewModel.loadFollowingFeed(forceRefresh = true)
             "Trending" -> viewModel.loadTrending()
             else -> viewModel.search()
         }
@@ -208,32 +213,47 @@ fun FeedScreen(
                 onRefresh = ::refreshCurrentFeed,
                 modifier = Modifier.fillMaxSize()
             ) {
-                AnimatedContent(
-                    targetState = uiState,
-                    contentAlignment = Alignment.Center,
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(120)) togetherWith fadeOut(animationSpec = tween(100))
-                    },
-                    label = "feed_content_transition",
-                    modifier = Modifier.fillMaxSize()
-                ) { state ->
-                    when (state) {
-                        is FeedUiState.Loading -> FeedSkeletonList()
-                        is FeedUiState.Error -> FeedErrorState(
-                            message = state.message,
-                            onRetry = ::refreshCurrentFeed,
-                            onOpenDownloads = onOpenDownloads
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (selectedCategory == FeedViewModel.CATEGORY_FOLLOWING &&
+                        searchQuery.isEmpty() &&
+                        followedChannels.isNotEmpty()
+                    ) {
+                        FollowedChannelsBar(
+                            channels = followedChannels,
+                            selectedChannelUrl = selectedFollowedChannelUrl,
+                            onSelectChannel = viewModel::selectFollowedChannel,
+                            onOpenChannel = onChannelClick
                         )
-                        is FeedUiState.Success -> {
-                            if (state.items.isEmpty()) {
-                                FeedEmptyState()
-                            } else {
-                                FeedContentList(
-                                    items = state.items,
-                                    onVideoClick = onVideoClick,
-                                    onChannelClick = onChannelClick,
-                                    onPlaylistClick = onPlaylistClick
-                                )
+                    }
+                    AnimatedContent(
+                        targetState = uiState,
+                        contentAlignment = Alignment.Center,
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(120)) togetherWith fadeOut(animationSpec = tween(100))
+                        },
+                        label = "feed_content_transition",
+                        modifier = Modifier.weight(1f).fillMaxSize()
+                    ) { state ->
+                        when (state) {
+                            is FeedUiState.Loading -> FeedSkeletonList()
+                            is FeedUiState.Error -> FeedErrorState(
+                                message = state.message,
+                                onRetry = ::refreshCurrentFeed,
+                                onOpenDownloads = onOpenDownloads
+                            )
+                            is FeedUiState.Success -> {
+                                if (state.items.isEmpty()) {
+                                    FeedEmptyState(
+                                        isFollowingTab = selectedCategory == FeedViewModel.CATEGORY_FOLLOWING
+                                    )
+                                } else {
+                                    FeedContentList(
+                                        items = state.items,
+                                        onVideoClick = onVideoClick,
+                                        onChannelClick = onChannelClick,
+                                        onPlaylistClick = onPlaylistClick
+                                    )
+                                }
                             }
                         }
                     }
