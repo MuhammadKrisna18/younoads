@@ -1,3 +1,24 @@
+### YounoAds v4.24 - Catatan Rilis & Pembaruan
+
+Pembaruan fitur berlangganan lokal, optimasi performa, tipografi YouTube, serta keandalan pemutaran:
+
+1. Fitur Ikuti / Mengikuti Channel Lokal
+- Tombol Ikuti / Mengikuti: Kini tersedia di layar Player, halaman Channel, dan menu opsi video (disimpan lokal di SQLite tanpa akun Google).
+- Tab Mengikuti di Home: Chip filter Mengikuti di beranda menampilkan deretan avatar channel yang diikuti untuk memfilter unggahan terbaru per channel maupun gabungan, lengkap dengan cache memori dan pembatasan request paralel.
+
+2. Keandalan Pemutaran & Jaringan
+- Upgrade NewPipeExtractor ke v0.27.2 untuk meningkatkan kompatibilitas ekstraksi stream YouTube.
+- Auto-Fallback Resolusi & Recovery Stream: Pemutar otomatis mencoba resolusi alternatif yang lebih stabil jika stream awal gagal diputar, serta menyegarkan ulang URL stream yang kedaluwarsa (HTTP 403).
+- Parallel Endpoint Racing: Ekstraktor cadangan Piped/Invidious kini menembak endpoint secara paralel untuk pemulihan lebih cepat, ditambah jalan pintas ke Unduhan Offline saat layar error jaringan muncul.
+- Pembersihan Unduhan Terhenti: Membersihkan entri unduhan menggantung dan berkas `.tmp` sisa secara otomatis saat aplikasi dimulai.
+
+3. Tipografi YouTube, Performa FPS, & Pembersihan Tema
+- Font Gaya YouTube: Mengganti font aplikasi menjadi Roboto (`FontFamily.SansSerif`) dengan wordmark YounoAds bergaya YouTube.
+- Ringkas Tema & Optimasi FPS: Menyederhanakan pilihan tema menjadi Standar dan Anime, mengisolasi recomposition pada kontrol pemutar, serta mengaktifkan high refresh rate dan baseline profile installer.
+- Penyatuan `OkHttpClient` bersama (`SharedHttpClient`) dan pemecahan modul besar (`PlaybackManager`, `PlayerViewModel`, `PipedFallbackExtractor`) untuk pemeliharaan yang lebih bersih.
+
+---
+
 ### YounoAds v4.23 - Catatan Rilis & Pembaruan
 
 Pembaruan besar untuk tampilan ala YouTube asli, sortir video channel langsung dari server, floating miniplayer interaktif, pengelola antrean aktif, dan optimasi performa R8:

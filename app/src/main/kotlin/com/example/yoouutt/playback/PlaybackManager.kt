@@ -73,6 +73,7 @@ class PlaybackManager(
 
     private var lastOfflineDownload: DownloadedVideo? = null
     private var hasAttemptedStreamRecovery = false
+    private var hasAttemptedFallbackResolution = false
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -165,15 +166,42 @@ class PlaybackManager(
 
                     override fun onPlayerError(error: PlaybackException) {
                         val active = _currentPlayback.value
-                        if (lastOfflineDownload == null &&
-                            !hasAttemptedStreamRecovery &&
-                            error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
-                            active != null
-                        ) {
-                            hasAttemptedStreamRecovery = true
+                        if (lastOfflineDownload == null && active != null) {
                             val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
-                            recoverExpiredStream(active, resumePosition)
-                            return
+                            if (!hasAttemptedFallbackResolution) {
+                                val fallback = findFallbackResolution(active.streamData)
+                                if (fallback != null) {
+                                    hasAttemptedFallbackResolution = true
+                                    _currentResolution.value = fallback
+                                    _errorMessage.value = null
+                                    _isBuffering.value = true
+                                    val streamData = active.streamData
+                                    val metadata = PlaybackMediaHelper.buildMetadata(
+                                        title = streamData?.title?.ifBlank { active.title } ?: active.title,
+                                        uploaderName = streamData?.uploaderName?.ifBlank { active.uploaderName } ?: active.uploaderName,
+                                        videoId = active.videoId
+                                    )
+                                    val source = mediaSourceBuilder.buildMediaSource(
+                                        fallback,
+                                        _currentAudioTrack.value,
+                                        metadata
+                                    )
+                                    exoPlayer.setMediaSource(source)
+                                    exoPlayer.prepare()
+                                    if (resumePosition > 0L) {
+                                        exoPlayer.seekTo(resumePosition)
+                                    }
+                                    exoPlayer.play()
+                                    return
+                                }
+                            }
+                            if (!hasAttemptedStreamRecovery &&
+                                error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                            ) {
+                                hasAttemptedStreamRecovery = true
+                                recoverExpiredStream(active, resumePosition)
+                                return
+                            }
                         }
                         _isBuffering.value = false
                         _isPlaying.value = false
@@ -211,6 +239,7 @@ class PlaybackManager(
     fun playVideo(videoUrl: String, title: String, uploaderName: String, clearPlaylist: Boolean = true) {
         lastOfflineDownload = null
         hasAttemptedStreamRecovery = false
+        hasAttemptedFallbackResolution = false
         if (clearPlaylist) {
             queueManager.clear()
         }
@@ -227,6 +256,7 @@ class PlaybackManager(
         saveProgress()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
+        hasAttemptedFallbackResolution = false
 
         _currentPlayback.value = ActivePlayback(
             videoUrl = videoUrl,
@@ -332,6 +362,7 @@ class PlaybackManager(
         saveProgress()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
+        hasAttemptedFallbackResolution = false
         _isLoading.value = true
         _errorMessage.value = null
         queueManager.clear()
@@ -639,5 +670,17 @@ class PlaybackManager(
         if (wasPlaying) {
             exoPlayer.play()
         }
+    }
+
+    private fun findFallbackResolution(streamData: StreamData?): VideoResolutionOption? {
+        val current = _currentResolution.value
+        val candidates = streamData?.availableResolutions.orEmpty().filter { it != current }
+        if (candidates.isEmpty()) return null
+        return candidates
+            .filter { !it.isVideoOnly || it.isHls }
+            .sortedByDescending { it.height }
+            .firstOrNull { it.height <= 720 }
+            ?: candidates.firstOrNull { !it.isVideoOnly || it.isHls }
+            ?: candidates.firstOrNull()
     }
 }

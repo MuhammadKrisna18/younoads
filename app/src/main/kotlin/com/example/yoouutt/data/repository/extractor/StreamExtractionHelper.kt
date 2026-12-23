@@ -204,7 +204,7 @@ class StreamExtractionHelper(
             val subscriberText = if (subscriberCount > 0L) TextFormatters.formatSubscriberCount(subscriberCount) else ""
 
             val relatedItems = try {
-                streamExtractor.relatedStreams?.items
+                streamExtractor.relatedStreams?.getItems()
                     ?.filterIsInstance<StreamInfoItem>()
                     ?.map { it.toVideoItem() }
                     .orEmpty()
